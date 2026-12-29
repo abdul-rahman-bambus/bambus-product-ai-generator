@@ -1,33 +1,165 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bambus Product AI Generator</title>
-<link rel="stylesheet" href="/style.css">
-<script type="module" src="/main.js"></script>
-</head>
-<body>
-<header><div><b><span>✳</span> Bambus</b> Product AI Generator <small id="mode">Local templates</small></div></header>
-<main>
-<h1>Product studio</h1>
-<p>Turn product details into a ready-to-edit listing.</p>
-<section>
-<form>
-<h2>Product details</h2>
-<label>Product name<input name="product" required maxlength="100" value="Forma Table Lamp"></label>
-<label>Target audience<input name="audience" required maxlength="120" value="design lovers"></label>
-<label>Key features<textarea name="features" required maxlength="1200" rows="4">Brushed brass finish
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Bambus Product AI Generator</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/main.js"></script>
+  </head>
+  <body>
+    <header>
+      <div>
+        <b><span>✳</span> Bambus</b> Product AI Generator
+        <small id="mode">Checking OpenAI…</small>
+      </div>
+    </header>
+    <main>
+      <h1>Product studio</h1>
+      <p>Create product listings, search keywords and studio images.</p>
+      <details>
+        <summary>Bulk listings · Excel</summary>
+        <p>
+          Import up to 25 products using the template. Each row uses the
+          selected tone and language. Review the row count before starting.
+        </p>
+        <button id="template">Download template</button>
+        <input
+          type="file"
+          id="excel"
+          accept=".xlsx"
+          aria-label="Excel workbook"
+        />
+        <button id="batch" disabled>Generate workbook</button>
+        <div id="progress" role="status"></div>
+      </details>
+      <section>
+        <form>
+          <h2>
+            Product details <button type="button" id="clear">Clear</button>
+          </h2>
+          <label
+            >Product name or idea<input
+              name="product"
+              maxlength="100"
+              placeholder="e.g. Ceramic lamp"
+              value="Forma Table Lamp"
+          /></label>
+          <label
+            >Key features<textarea
+              name="features"
+              maxlength="1200"
+              rows="3"
+              placeholder="One feature per line"
+            >
+Brushed brass finish
 Dimmable warm light
-Compact ceramic base</textarea></label>
-<label>Tone of voice<select name="tone"><option>Friendly</option><option>Minimal</option><option>Bold</option></select></label>
-<button id="generate">✦ &nbsp; Generate listing</button>
-</form>
-<article>
-<h2>Listing preview <button id="copy">Copy text</button></h2>
-<textarea id="output" aria-label="Editable listing"></textarea>
-<footer role="status"></footer>
-</article>
-</section>
-</main>
-</body></html>
+Compact ceramic base</textarea>
+          </label>
+          <label
+            >Target audience<input
+              name="audience"
+              maxlength="120"
+              value="design lovers"
+          /></label>
+          <div class="pair">
+            <label
+              >Tone<select name="tone">
+                <option>Friendly</option>
+                <option>Minimal</option>
+                <option>Bold</option>
+              </select></label
+            >
+            <label
+              >Language<select name="language">
+                <option>English</option>
+                <option>Arabic</option>
+                <option>Hindi</option>
+                <option>Malayalam</option>
+                <option>French</option>
+                <option>Spanish</option>
+                <option>German</option>
+              </select></label
+            >
+          </div>
+          <label
+            >Reference photo · optional<input
+              type="file"
+              id="photo"
+              accept="image/png,image/jpeg,image/webp"
+          /></label>
+          <div id="reference" hidden>
+            <img alt="Reference photo" id="thumb" /><button
+              type="button"
+              id="remove"
+            >
+              Remove photo
+            </button>
+          </div>
+          <button id="generate">✦ &nbsp; Generate listing</button>
+          <div id="notice" role="status"></div>
+        </form>
+        <article>
+          <h2>Listing preview <button id="copy" disabled>Copy all</button></h2>
+          <footer role="status">Ready for your first draft</footer>
+          <div id="empty">
+            <svg
+              width="100"
+              height="100"
+              viewBox="0 0 100 100"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <path
+                d="M15 32 50 14 85 32 50 50Z M15 32V70L50 88V50 M85 32V55 M33 23L67 41"
+              />
+              <path
+                fill="currentColor"
+                d="M76 57Q78 72 92 74Q78 76 76 91Q74 76 60 74Q74 72 76 57"
+              />
+            </svg>
+            <h2>Your listing will appear here</h2>
+            Try the sample lamp or enter your own product.
+          </div>
+          <div id="results" hidden>
+            <label>Product title<input id="title" dir="auto" /></label>
+            <label
+              >Description<textarea
+                id="description"
+                rows="4"
+                dir="auto"
+              ></textarea>
+            </label>
+            <label
+              >Highlights<textarea id="bullets" rows="3" dir="auto"></textarea>
+            </label>
+            <label
+              >SEO keywords<textarea
+                id="keywords"
+                rows="2"
+                dir="auto"
+              ></textarea>
+            </label>
+            <label
+              >Meta description<textarea
+                id="meta"
+                rows="2"
+                dir="auto"
+              ></textarea>
+            </label>
+            <div class="pair">
+              <button id="export">Export Excel</button
+              ><button id="image">Create image</button>
+            </div>
+            <div id="imageStatus" role="status"></div>
+            <a id="download" download="bambus.png" hidden
+              ><img alt="Generated product image" />Download PNG</a
+            >
+          </div>
+        </article>
+      </section>
+    </main>
+  </body>
+</html>

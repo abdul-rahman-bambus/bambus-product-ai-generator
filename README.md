@@ -1,5 +1,11 @@
 # Bambus Product AI Generator
 
-Use Node.js 24. Run `npm ci`, then `npm run dev`. Run `npm test` for template tests and `npm run build` to bundle the static app into dist/.
+Use Node 24.5+ and run `npm ci`, `npm test`, then `npm run dev`. This builds the client and starts Express on port 5173. After client edits run `npm run build` and refresh. Restart with `npm start` for server or environment changes.
 
-Enter one feature per line, choose a tone and generate an editable listing. The initial example uses a template. Generation uses the browser Prompt API when a local model is already available in a secure context. Otherwise it uses local templates. No API key, database or external inference service is required. Copy your draft before refreshing.
+Use the authenticated private cloud preview. Anyone with server access can spend API credit. Add authentication and enforce per-user budgets before exposing this service publicly.
+
+Set OPENAI_API_KEY in server secrets for api.openai.com (or an ignored local .env), then restart. Never use a VITE_ prefix. The server calls OpenAI Responses with gpt-4.1-mini, store disabled and optional image_generation. Model access and API billing are required. Listing generation sends the form and optional reference photo. Create image makes a separate billed request using edited product details and the reference. Check output for accuracy. Without credentials only English text templates are available.
+
+Use Clear before entering a new product. Upload JPEG, PNG or WebP up to 4 MB. Download or copy drafts before reloading. For bulk use the first worksheet of the template with Product, Features and Audience columns in order. Up to 25 rows, 1 MB, one listing request per row. Check Status for errors before retrying individual rows. The private server limits generation to 35 requests per minute per connecting IP.
+
+Tests simulate provider responses and never require paid calls.
