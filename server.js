@@ -139,7 +139,14 @@ export function createApp(key, request = fetch) {
   )
   return app
 }
-if (import.meta.main)
-  createApp(process.env.OPENAI_API_KEY).listen(5173, '0.0.0.0', () =>
-    console.log('Bambus on 5173'),
-  )
+if (import.meta.main) {
+  const local = process.argv.includes('--local')
+  const host = local ? '127.0.0.1' : '0.0.0.0'
+  const port = local ? 5190 : 5173
+  const server = createApp(process.env.OPENAI_API_KEY).listen(port, host)
+  server.once('listening', () => console.log('Bambus running at http://' + host + ':' + port))
+  server.once('error', error => {
+    console.error(error.code === 'EADDRINUSE' ? 'Port ' + port + ' is already in use. Stop the previous server first.' : error.message)
+    process.exitCode = 1
+  })
+}

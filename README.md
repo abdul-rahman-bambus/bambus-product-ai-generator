@@ -9,3 +9,9 @@ Set OPENAI_API_KEY in server secrets for api.openai.com (or an ignored local .en
 Use Clear before entering a new product. Upload JPEG, PNG or WebP up to 4 MB. Download or copy drafts before reloading. For bulk use the first worksheet of the template with Product, Features and Audience columns in order. Up to 25 rows, 1 MB, one listing request per row. Check Status for errors before retrying individual rows. The private server limits generation to 35 requests per minute per connecting IP.
 
 Tests simulate provider responses and never require paid calls.
+
+## Local Ubuntu and Codex
+
+Clone the GitHub main branch. Put OPENAI_API_KEY in an ignored .env file with permissions 600. Run `npm run local` from the repository and open http://127.0.0.1:5190. This command pulls from origin/main on a clean main checkout, installs locked dependencies when needed, builds and starts on loopback. Only use automatic updates with a trusted remote. Diverged branches require manual reconciliation. Stop with Ctrl+C and repeat to pick up changes. For offline startup after building use `npm start -- --local`.
+
+Run the Codex CLI in this folder for direct local edits. Review changes before committing and pushing. Cloud edits must reach GitHub main before the local launcher can fetch them. Never commit your .env file.
