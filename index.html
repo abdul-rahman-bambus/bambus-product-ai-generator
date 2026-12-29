@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bambus Product AI Generator</title>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/main.js"></script>
+</head>
+<body>
+<header><div><b><span>✳</span> Bambus</b> Product AI Generator <small id="mode">Local templates</small></div></header>
+<main>
+<h1>Product studio</h1>
+<p>Turn product details into a ready-to-edit listing.</p>
+<section>
+<form>
+<h2>Product details</h2>
+<label>Product name<input name="product" required maxlength="100" value="Forma Table Lamp"></label>
+<label>Target audience<input name="audience" required maxlength="120" value="design lovers"></label>
+<label>Key features<textarea name="features" required maxlength="1200" rows="4">Brushed brass finish
+Dimmable warm light
+Compact ceramic base</textarea></label>
+<label>Tone of voice<select name="tone"><option>Friendly</option><option>Minimal</option><option>Bold</option></select></label>
+<button id="generate">✦ &nbsp; Generate listing</button>
+</form>
+<article>
+<h2>Listing preview <button id="copy">Copy text</button></h2>
+<textarea id="output" aria-label="Editable listing"></textarea>
+<footer role="status"></footer>
+</article>
+</section>
+</main>
+</body></html>

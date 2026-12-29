@@ -1,0 +1,11 @@
+{
+  "name": "bambus-product-ai-generator",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "node --test"
+  },
+  "devDependencies": { "vite": "^8.0.0" }
+}
