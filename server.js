@@ -97,13 +97,26 @@ export function createApp(key, request = fetch) {
           body: JSON.stringify(body),
           signal: AbortSignal.timeout(image ? 180000 : 60000),
         })
+        if (response.status === 429) {
+          const body = await response.json().catch(() => null)
+          const reasons = [body?.error?.code, body?.error?.type]
+          const delay = Number(response.headers.get('retry-after'))
+          let error = 'OpenAI returned HTTP 429 without a recognized reason. Check API usage and limits.'
+          if (reasons.includes('insufficient_quota') || reasons.includes('billing_hard_limit_reached')) {
+            error = 'OpenAI API quota exhausted. Check the API key’s organization balance and spending limit before retrying.'
+          } else if (reasons.includes('rate_limit_exceeded')) {
+            error = 'OpenAI rate limit reached. ' + (Number.isFinite(delay) && delay > 0
+              ? 'Retry in ' + Math.ceil(delay) + ' seconds.'
+              : 'Wait before retrying and check your model’s rate limits.')
+          }
+          return res.status(429).json({ error })
+        }
         if (!response.ok)
           return res.status(502).json({
             error:
               {
                 401: 'OpenAI rejected the API key. Check the server secret.',
                 403: 'Check OpenAI model access and network permissions.',
-                429: 'OpenAI quota or rate limit reached. Check billing or retry later.',
                 400: 'OpenAI rejected the input. Check the photo and product details.',
               }[response.status] || 'OpenAI is unavailable. Try again later.',
           })

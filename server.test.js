@@ -76,3 +76,22 @@ test('invalid credentials produce actionable errors without provider response de
   assert.match(error, /API key/)
   assert.doesNotMatch(error, /private/)
 })
+
+for (const [reason, expected] of [
+  [{ code: 'insufficient_quota' }, /quota exhausted/],
+  [{ type: 'billing_hard_limit_reached' }, /spending limit/],
+  [{ code: 'rate_limit_exceeded' }, /Retry in 12 seconds/],
+  [{ code: 'unknown' }, /without a recognized reason/],
+]) {
+  test('handles OpenAI 429 for ' + (reason.code || reason.type), async t => {
+    const res = await post(t, 'test', async () =>
+      Response.json({ error: { ...reason, message: 'private' } }, {
+        status: 429, headers: { 'retry-after': '12' },
+      }),
+    )
+    assert.equal(res.status, 429)
+    const { error } = await res.json()
+    assert.match(error, expected)
+    assert.doesNotMatch(error, /private/)
+  })
+}
