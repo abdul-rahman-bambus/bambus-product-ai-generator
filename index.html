@@ -167,7 +167,7 @@ Compact ceramic base</textarea>
             <div id="imageStatus" role="status"></div>
             <a id="download" download="bambus.png" hidden
               ><img alt="Generated product image" />Download PNG</a
-            >
+            ><button id="generatedAd" hidden>Create Canva ad</button>
           </div>
         </article>
       </section>
@@ -247,8 +247,78 @@ Compact ceramic base</textarea>
             <button type="reset">Reset</button
             ><button type="button" id="cutout">Cutout PNG</button>
           </div>
+          <button type="button" id="studioAd">Create Canva ad</button>
           <button type="button" id="savePhoto">Download studio PNG</button>
         </form>
+      </div>
+    </dialog>
+    <dialog id="ad" aria-labelledby="adTitle">
+      <div class="bar">
+        <h2 id="adTitle">Create a social ad</h2>
+        <button id="closeAd" aria-label="Close ad editor">✕</button>
+      </div>
+      <div class="workspace">
+        <div class="stage">
+          <canvas id="adPreview" aria-label="Ad layout preview"></canvas>
+          <small>Layout preview · Text and photo stay editable in Canva.</small>
+        </div>
+        <div class="adControls">
+          <label id="adSourceLabel"
+            >Image<select id="adSource">
+              <option value="studio">Studio image</option>
+              <option value="cutout">Transparent cutout</option>
+            </select></label
+          >
+          <label
+            >Ad format<select id="adFormat">
+              <option value="1080">Square post · 1:1</option>
+              <option value="1350">Instagram feed · 4:5</option>
+              <option value="1920">Story or Reel · 9:16</option>
+            </select></label
+          >
+          <label
+            >Headline<input id="adHeadline" maxlength="64" dir="auto"
+          /></label>
+          <label
+            >Call to action<input
+              id="adCta"
+              maxlength="24"
+              value="Shop now"
+              dir="auto"
+          /></label>
+          <label
+            >Style<select id="adStyle">
+              <option value="forest">Forest</option>
+              <option value="clay">Terracotta</option>
+              <option value="night">Midnight</option>
+            </select></label
+          >
+          <button id="pptx">Download editable PPTX</button>
+          <p>
+            Import the PPTX into
+            <a
+              href="https://www.canva.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              >Canva</a
+            >, or connect to send the design directly.
+          </p>
+          <form
+            id="loginCanva"
+            action="/api/canva/connect"
+            method="post"
+            target="_blank"
+            hidden
+          >
+            <button>Connect Canva</button>
+          </form>
+          <button id="sendCanva" hidden>Send ad to Canva</button>
+          <button id="forgetCanva" hidden>Disconnect locally</button>
+          <a id="openAd" hidden target="_blank" rel="noopener noreferrer"
+            >Edit design in Canva ↗</a
+          >
+          <div id="adMessage" role="status"></div>
+        </div>
       </div>
     </dialog>
   </body>

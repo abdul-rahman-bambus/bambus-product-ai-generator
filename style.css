@@ -371,3 +371,63 @@ button:disabled {
 #tools input[type='range'] {
   cursor: pointer;
 }
+#ad {
+  width: min(940px, 95vw);
+  max-height: 94dvh;
+  border: 0;
+  border-radius: 20px;
+  padding: 22px;
+  color: #163f35;
+}
+#ad::backdrop {
+  background: #0b241fcc;
+}
+#adPreview {
+  max-width: 100%;
+  max-height: 62vh;
+  object-fit: contain;
+  box-shadow: 0 6px 22px #1232;
+}
+.adControls {
+  min-width: 0;
+}
+.adControls p,
+#adMessage {
+  font-size: 14px;
+  margin: 10px 0;
+}
+#loginCanva {
+  padding: 0;
+  border: none;
+}
+#openAd {
+  color: #164635;
+  font-weight: bold;
+}
+#sendCanva,
+#loginCanva button,
+#studioAd,
+#generatedAd {
+  background: #5542a5;
+  color: white;
+}
+#forgetCanva {
+  background: transparent;
+  color: #38554a;
+  font-size: 14px;
+}
+#studioAd,
+#generatedAd {
+  margin-top: 10px;
+}
+@media (max-width: 740px) {
+  #adPreview {
+    max-height: 33vh;
+  }
+}
+#adSourceLabel[hidden] {
+  display: none;
+}
+.adControls p a {
+  color: #164635;
+}

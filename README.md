@@ -49,3 +49,20 @@ In current Chrome or Firefox open http://127.0.0.1:5190. Upload one JPEG, PNG or
 - Check thin cables, glass, reflections and similar foreground/background colours. The mask is an estimate. Try a clearer input if edge cleanup cannot recover detail. The working image is limited to 2400 pixels on its longest side. Enlarging a small original cannot recover missing detail.
 
 The browser worker uses the U²-Net small model (u2netp from @rmbg/model-u2netp) and ONNX Runtime Web on CPU. Model and runtime assets ship in the local build. Photo editing requires no Python service, API key or Ollama process. No photo is sent to a remote service by the editor. Provider settings apply separately to listing and paid image generation.
+
+## Canva setup
+
+Start with npm run local and open http://127.0.0.1:5190. Upload your product and choose Remove background & edit photo → Create Canva ad. Alternatively use Create Canva ad under a generated OpenAI image. Choose the studio composition or transparent cutout, then adjust the format, headline, call to action and palette. Square, portrait and story formats preserve the ad aspect ratio. Confirm dimensions and typography in Canva before exporting. The source image is one layer. Studio shadows and photographic adjustments are baked into that layer.
+
+### Without developer access
+
+Select Download editable PPTX. Drag the file onto the Canva homepage or use Canva's file import. Open the imported design. The slide contains a photo and separate text boxes for any headline and call to action. No Canva credentials are needed to create this file. Uploading it shares its contents with Canva.
+
+### Direct import on Ubuntu
+
+1. Create a Canva Connect integration at https://www.canva.com/developers/integrations with a Canva account eligible for integration development. Enable design:content:write and design:meta:read. Register exactly http://127.0.0.1:5190/api/canva/callback as the OAuth redirect. Development access and distribution depend on Canva's account and review rules.
+2. Add CANVA_CLIENT_ID and CANVA_CLIENT_SECRET to the existing ignored .env file, one NAME=value per line. Keep existing settings. Never use a VITE_ prefix. Set permissions with chmod 600 .env and restart npm run local.
+3. Use the exact 127.0.0.1 address above. Connect Canva opens a new tab. Approve access and return to the ad. Send ad to Canva uploads a single PPTX with the selected image and text. Follow the edit link or open Projects. No social network post is published.
+4. Sessions are in server memory. Reconnect after a restart or token expiration. Disconnect locally clears this browser's server session. Revoke access in Canva to remove the grant. The cloud preview does not enable the local OAuth routes.
+
+References: https://www.canva.dev/docs/connect/authentication/ and https://www.canva.dev/docs/connect/api-reference/design-imports/

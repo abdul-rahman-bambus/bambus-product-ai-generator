@@ -1,3 +1,4 @@
+import { canvaRouter } from './canva.js'
 import { chat, ollamaListing } from './ollama.js'
 import express from 'express'
 import { rateLimit } from 'express-rate-limit'
@@ -11,6 +12,14 @@ const schema = {
 }
 export function createApp(key, request = fetch, sendLocal = chat) {
   const app = express()
+  if (process.argv.includes('--local'))
+    app.use(
+      '/api/canva',
+      canvaRouter({
+        id: process.env.CANVA_CLIENT_ID,
+        secret: process.env.CANVA_CLIENT_SECRET,
+      }),
+    )
   app.use(express.static('dist', { index: 'index.html' }))
   app.get('/api/status', (_, res) =>
     res.set('Cache-Control', 'no-store').json({ configured: Boolean(key) }),

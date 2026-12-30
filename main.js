@@ -1,4 +1,5 @@
-import {resetPhoto} from './studio.js'
+import './ads.js'
+import { resetPhoto } from './studio.js'
 import { listing } from './listing.js'
 import { columns, save, load } from './excel.js'
 
@@ -179,6 +180,7 @@ form.onsubmit = async (e) => {
     $('empty').hidden = true
     $('results').hidden = false
     $('download').hidden = true
+    $('generatedAd').hidden = true
     draftProvider = provider.value
     displayProvider()
     message(
@@ -223,6 +225,7 @@ $('image').onclick = async () => {
     $('download').href = src
     $('download').querySelector('img').src = src
     $('download').hidden = false
+    $('generatedAd').hidden = false
     message(el, 'OpenAI concept image · Check details before use.')
     $('download').scrollIntoView({ block: 'nearest' })
   } catch (err) {

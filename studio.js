@@ -127,7 +127,10 @@ function draw() {
   const [w, h] = $('size').value.split('x').map(Number)
   preview.width = w
   preview.height = h
-  $('savePhoto').disabled = $('cutout').disabled = !subject
+  $('studioAd').disabled =
+    $('savePhoto').disabled =
+    $('cutout').disabled =
+      !subject
   if (!subject)
     return note(
       'No clear subject detected. Reduce edge cleanup or try another photo.',
@@ -202,3 +205,6 @@ function download(source, name) {
 $('savePhoto').onclick = () =>
   download(preview, 'bambus-' + $('backdrop').value + '-' + $('size').value)
 $('cutout').onclick = () => download(subject, 'bambus-cutout')
+export function getCutout() {
+  return subject
+}
