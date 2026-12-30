@@ -97,6 +97,9 @@ Compact ceramic base</textarea>
               accept="image/png,image/jpeg,image/webp"
           /></label>
           <div id="reference" hidden>
+            <button type="button" id="editPhoto">
+              Remove background &amp; edit photo
+            </button>
             <img alt="Reference photo" id="thumb" /><button
               type="button"
               id="remove"
@@ -169,5 +172,84 @@ Compact ceramic base</textarea>
         </article>
       </section>
     </main>
+    <dialog id="studio" aria-labelledby="studioTitle">
+      <div class="bar">
+        <h2 id="studioTitle">Photo studio</h2>
+        <button id="closeStudio" aria-label="Close photo studio">✕</button>
+      </div>
+      <div class="workspace">
+        <div class="stage">
+          <canvas id="preview" aria-label="Edited product photo"></canvas>
+          <div id="studioStatus" role="status"></div>
+        </div>
+        <form id="tools">
+          <label
+            >Background<select id="backdrop">
+              <option value="white">Pure white</option>
+              <option value="sand">Warm sand</option>
+              <option value="sage">Soft sage</option>
+              <option value="mist">Cool grey</option>
+              <option value="ink">Midnight</option>
+              <option value="clear">Transparent</option>
+              <option value="custom">Custom colour</option>
+            </select></label
+          >
+          <label id="tint" hidden
+            >Colour<input type="color" id="colour" value="#eee4d6"
+          /></label>
+          <label
+            >Format<select id="size">
+              <option value="1600x1600">Square · 1600 × 1600</option>
+              <option value="1080x1350">Portrait · 1080 × 1350</option>
+              <option value="1920x1080">Landscape · 1920 × 1080</option>
+            </select></label
+          >
+          <label
+            >Shadow<select id="shadow">
+              <option value="ground">Contact</option>
+              <option value="drop">Soft drop</option>
+              <option value="none">None</option>
+            </select></label
+          >
+          <label
+            >Shadow strength<input
+              type="range"
+              id="strength"
+              min="0"
+              max="100"
+              value="35"
+          /></label>
+          <label
+            >Product size<input
+              type="range"
+              id="scale"
+              min="35"
+              max="98"
+              value="80"
+          /></label>
+          <label
+            >Brightness<input
+              type="range"
+              id="light"
+              min="70"
+              max="130"
+              value="100"
+          /></label>
+          <label
+            >Edge cleanup<input
+              type="range"
+              id="edge"
+              min="0"
+              max="45"
+              value="12"
+          /></label>
+          <div class="pair">
+            <button type="reset">Reset</button
+            ><button type="button" id="cutout">Cutout PNG</button>
+          </div>
+          <button type="button" id="savePhoto">Download studio PNG</button>
+        </form>
+      </div>
+    </dialog>
   </body>
 </html>

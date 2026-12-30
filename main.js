@@ -1,3 +1,4 @@
+import {resetPhoto} from './studio.js'
 import { listing } from './listing.js'
 import { columns, save, load } from './excel.js'
 
@@ -117,6 +118,7 @@ const generate = (data) =>
     ? local(data)
     : api('listing', { ...data, provider: provider.value })
 function removePhoto() {
+  resetPhoto()
   photo = ''
   $('photo').value = ''
   $('reference').hidden = true
@@ -132,6 +134,7 @@ $('clear').onclick = () => {
 $('photo').onchange = async (e) => {
   const file = e.target.files[0]
   if (!file) return removePhoto()
+  resetPhoto()
   busy('Preparing photo…')
   try {
     if (

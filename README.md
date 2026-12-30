@@ -30,3 +30,22 @@ npm run local
 If using a manual installation without systemd, leave `ollama serve` running in a separate terminal. Open http://127.0.0.1:5190 and select Ollama. Clear the sample, upload a JPEG, PNG or WebP up to 4 MB and generate. Confirm the detected details before use. The 4B version supports images. The 1B version does not. First load and CPU-only generation may take several minutes.
 
 The default provider uses only http://127.0.0.1:11434/api/chat on the server machine. No OpenAI key is needed. No automatic switch to paid services occurs. After installation and build, `npm start -- --local` skips Git and runs offline. Excel generation also follows the provider selection. Creating new images requires explicitly selecting OpenAI and generating an OpenAI listing.
+
+## Photo studio on Ubuntu
+
+Stop the local Bambus server with Ctrl+C. From the project folder run:
+
+```bash
+git pull --ff-only origin main
+npm run local
+```
+
+The launcher installs the new dependencies and rebuilds the app. For a manual refresh use `npm ci && npm run build && npm start -- --local`. The first install needs network access. After building, use `npm start -- --local` to skip network updates.
+
+In current Chrome or Firefox open http://127.0.0.1:5190. Upload one JPEG, PNG or WebP up to 4 MB. Select **Remove background & edit photo**. Listing generation is independent. It still uses the original photo.
+
+- **Cutout PNG** saves the cropped transparent subject without adjustments or shadow. Edge cleanup affects both downloads.
+- **Download studio PNG** saves the displayed background, brightness, size and shadow at the selected dimensions. Use Pure white and None for a clean catalog image. Use Warm sand and Contact for a tabletop effect.
+- Check thin cables, glass, reflections and similar foreground/background colours. The mask is an estimate. Try a clearer input if edge cleanup cannot recover detail. The working image is limited to 2400 pixels on its longest side. Enlarging a small original cannot recover missing detail.
+
+The browser worker uses the U²-Net small model (u2netp from @rmbg/model-u2netp) and ONNX Runtime Web on CPU. Model and runtime assets ship in the local build. Photo editing requires no Python service, API key or Ollama process. No photo is sent to a remote service by the editor. Provider settings apply separately to listing and paid image generation.
