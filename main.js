@@ -51,18 +51,43 @@ async function api(path, data) {
   if (!response.ok) throw Error(result.error || 'Request failed. Try again.')
   return result
 }
-async function check() {
-  ai = (await api('status')).configured
-  $('mode').textContent = ai ? 'OpenAI configured' : 'Local templates'
+const provider = $('provider')
+const name = () =>
+  ({ ollama: 'Ollama', template: 'Local template', openai: 'OpenAI' })[
+    provider.value
+  ]
+let draftProvider
+function displayProvider() {
+  ai = provider.value === 'openai'
+  $('mode').textContent = name()
   $('notice').textContent = ai
-    ? 'Generation sends inputs to OpenAI. Images are billed separately.'
-    : 'English templates available. Add OPENAI_API_KEY in environment secrets and restart for AI, photos and translations.'
+    ? 'Generation sends inputs to OpenAI. Each request is billed separately.'
+    : provider.value === 'ollama'
+      ? 'Gemma 3 runs on the Bambus server. Photos stay on your computer when running locally. First load may take a few minutes.'
+      : 'English text only. Choose Ollama to identify a product from a photo.'
+  $('image').hidden = !ai || draftProvider !== 'openai'
+  $('imageStatus').textContent = $('image').hidden
+    ? ''
+    : 'Image generation uses a separate billed request.'
+  if (rows.length)
+    message(
+      progress,
+      rows.length +
+        ' products · ' +
+        name() +
+        (ai ? ' · One billed request per row.' : ''),
+    )
 }
-check().catch((e) => message($('mode'), 'Server offline', true))
+provider.onchange = displayProvider
+displayProvider()
+async function check() {
+  if (ai && !(await api('status')).configured)
+    throw Error('OpenAI needs a server key. Choose Ollama to generate locally.')
+}
 function local(data) {
   if (data.language !== 'English' || data.photo || !data.product)
     throw Error(
-      'This needs OpenAI. Add the server key or use an English product name without a photo.',
+      'Choose Ollama for photos or translations, or enter an English product name without a photo.',
     )
   const { product, audience, features } = data
   const [title, intro, bullets] = listing({
@@ -87,7 +112,10 @@ function local(data) {
       .slice(0, 155),
   }
 }
-const generate = (data) => (ai ? api('listing', data) : local(data))
+const generate = (data) =>
+  provider.value === 'template'
+    ? local(data)
+    : api('listing', { ...data, provider: provider.value })
 function removePhoto() {
   photo = ''
   $('photo').value = ''
@@ -148,19 +176,11 @@ form.onsubmit = async (e) => {
     $('empty').hidden = true
     $('results').hidden = false
     $('download').hidden = true
-    message(
-      $('imageStatus'),
-      ai
-        ? 'Image generation uses a separate billed request.'
-        : 'Images require an OpenAI API key.',
-    )
+    draftProvider = provider.value
+    displayProvider()
     message(
       status,
-      'Draft ' +
-        ++count +
-        ' · ' +
-        (ai ? 'OpenAI' : 'Local template') +
-        ' · Edit any field below',
+      'Draft ' + ++count + ' · ' + name() + ' · Edit any field below',
     )
   } catch (err) {
     message(status, err.message, true)
@@ -192,6 +212,7 @@ $('image').onclick = async () => {
   message(el, 'Creating a studio image. This can take a couple of minutes…')
   try {
     const { src } = await api('image', {
+      provider: provider.value,
       product: $('title').value,
       features: values().slice(1, 3).join('\n'),
       photo: reference,
@@ -222,7 +243,7 @@ $('excel').onchange = async (e) => {
       progress,
       rows.length +
         ' products ready. ' +
-        (ai ? 'One billed OpenAI request per row.' : 'Local template mode.'),
+        (ai ? 'One billed OpenAI request per row.' : name()),
     )
   } catch (err) {
     message(progress, err.message, true)
@@ -234,14 +255,9 @@ $('batch').onclick = async () => {
   const { tone, language } = details()
   busy('Processing workbook…')
   try {
-    const previous = ai
     await check()
-    if (ai && !previous)
-      throw Error(
-        'OpenAI is now configured. Click again to approve one billed request per row.',
-      )
-    if (!ai && language !== 'English')
-      throw Error('Translations require OpenAI.')
+    if (provider.value === 'template' && language !== 'English')
+      throw Error('Choose Ollama or OpenAI for translations.')
     const output = [[...columns, ...headings, 'Status']]
     let failed = 0
     for (const row of rows) {
@@ -254,7 +270,7 @@ $('batch').onclick = async () => {
         output.push([
           ...Object.values(row),
           ...fields.map((k) => result[k]),
-          ai ? 'OpenAI' : 'Template',
+          name(),
         ])
       } catch (err) {
         failed++

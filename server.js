@@ -1,3 +1,4 @@
+import { chat, ollamaListing } from './ollama.js'
 import express from 'express'
 import { rateLimit } from 'express-rate-limit'
 
@@ -8,7 +9,7 @@ const schema = {
   required: fields,
   properties: Object.fromEntries(fields.map((k) => [k, { type: 'string' }])),
 }
-export function createApp(key, request = fetch) {
+export function createApp(key, request = fetch, sendLocal = chat) {
   const app = express()
   app.use(express.static('dist', { index: 'index.html' }))
   app.get('/api/status', (_, res) =>
@@ -25,18 +26,12 @@ export function createApp(key, request = fetch) {
     async (req, res) => {
       const image = req.params.kind === 'image'
       if (!image && req.params.kind !== 'listing') return res.sendStatus(404)
-      if (!key)
-        return res
-          .status(503)
-          .json({
-            error: 'Set OPENAI_API_KEY in the server environment and restart.',
-          })
       if (
         !req.is('application/json') ||
         req.headers['sec-fetch-site'] === 'cross-site'
       )
         return res.sendStatus(403)
-      const { photo, ...data } = req.body || {}
+      const { photo, provider = 'ollama', ...data } = req.body || {}
       const facts = JSON.stringify(data)
       if (
         facts.length > 12000 ||
@@ -54,6 +49,16 @@ export function createApp(key, request = fetch) {
           .status(400)
           .json({ error: 'Check the product details and photo.' })
       }
+      if (provider === 'ollama' && !image)
+        return ollamaListing(res, facts, photo, schema, sendLocal)
+      if (provider !== 'openai')
+        return res
+          .status(400)
+          .json({ error: 'Choose OpenAI explicitly for image creation.' })
+      if (!key)
+        return res.status(503).json({
+          error: 'Set OPENAI_API_KEY in the server environment and restart.',
+        })
       const content = [{ type: 'input_text', text: facts }]
       if (photo) content.push({ type: 'input_image', image_url: photo })
       const body = {
@@ -101,13 +106,20 @@ export function createApp(key, request = fetch) {
           const body = await response.json().catch(() => null)
           const reasons = [body?.error?.code, body?.error?.type]
           const delay = Number(response.headers.get('retry-after'))
-          let error = 'OpenAI returned HTTP 429 without a recognized reason. Check API usage and limits.'
-          if (reasons.includes('insufficient_quota') || reasons.includes('billing_hard_limit_reached')) {
-            error = 'OpenAI API quota exhausted. Check the API key’s organization balance and spending limit before retrying.'
+          let error =
+            'OpenAI returned HTTP 429 without a recognized reason. Check API usage and limits.'
+          if (
+            reasons.includes('insufficient_quota') ||
+            reasons.includes('billing_hard_limit_reached')
+          ) {
+            error =
+              'OpenAI API quota exhausted. Check the API key’s organization balance and spending limit before retrying.'
           } else if (reasons.includes('rate_limit_exceeded')) {
-            error = 'OpenAI rate limit reached. ' + (Number.isFinite(delay) && delay > 0
-              ? 'Retry in ' + Math.ceil(delay) + ' seconds.'
-              : 'Wait before retrying and check your model’s rate limits.')
+            error =
+              'OpenAI rate limit reached. ' +
+              (Number.isFinite(delay) && delay > 0
+                ? 'Retry in ' + Math.ceil(delay) + ' seconds.'
+                : 'Wait before retrying and check your model’s rate limits.')
           }
           return res.status(429).json({ error })
         }
@@ -136,14 +148,12 @@ export function createApp(key, request = fetch) {
         if (!fields.every((k) => typeof result[k] === 'string')) throw Error()
         res.json(result)
       } catch (e) {
-        res
-          .status(502)
-          .json({
-            error:
-              e.name === 'TimeoutError'
-                ? 'OpenAI timed out. Check usage before retrying.'
-                : 'No usable OpenAI result. Check connectivity, model access and inputs.',
-          })
+        res.status(502).json({
+          error:
+            e.name === 'TimeoutError'
+              ? 'OpenAI timed out. Check usage before retrying.'
+              : 'No usable OpenAI result. Check connectivity, model access and inputs.',
+        })
       }
     },
   )
@@ -157,9 +167,15 @@ if (import.meta.main) {
   const host = local ? '127.0.0.1' : '0.0.0.0'
   const port = local ? 5190 : 5173
   const server = createApp(process.env.OPENAI_API_KEY).listen(port, host)
-  server.once('listening', () => console.log('Bambus running at http://' + host + ':' + port))
-  server.once('error', error => {
-    console.error(error.code === 'EADDRINUSE' ? 'Port ' + port + ' is already in use. Stop the previous server first.' : error.message)
+  server.once('listening', () =>
+    console.log('Bambus running at http://' + host + ':' + port),
+  )
+  server.once('error', (error) => {
+    console.error(
+      error.code === 'EADDRINUSE'
+        ? 'Port ' + port + ' is already in use. Stop the previous server first.'
+        : error.message,
+    )
     process.exitCode = 1
   })
 }

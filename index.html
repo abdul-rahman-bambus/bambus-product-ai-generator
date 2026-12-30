@@ -11,12 +11,20 @@
     <header>
       <div>
         <b><span>✳</span> Bambus</b> Product AI Generator
-        <small id="mode">Checking OpenAI…</small>
+        <small id="mode">Ollama</small>
       </div>
     </header>
     <main>
       <h1>Product studio</h1>
       <p>Create product listings, search keywords and studio images.</p>
+      <label
+        >Listing provider
+        <select id="provider" autocomplete="off">
+          <option value="ollama">Ollama · Local vision (Gemma 3 4B)</option>
+          <option value="template">English template · Text only</option>
+          <option value="openai">OpenAI · Paid API</option>
+        </select>
+      </label>
       <details>
         <summary>Bulk listings · Excel</summary>
         <p>
