@@ -565,24 +565,7 @@ label[hidden] {
 #library {
   margin-top: 16px;
 }
-#savedRows button {
-  display: flex;
-  width: 100%;
-  gap: 12px;
-  align-items: center;
-  text-align: left;
-  background: white;
-  border-bottom: 1px solid #e4ebe5;
-  overflow-wrap: anywhere;
-}
-#savedRows button:hover {
-  background: #edf3eb;
-}
-#savedRows img {
-  width: 54px;
-  height: 54px;
-  object-fit: contain;
-}
+
 #savedImages {
   display: flex;
   gap: 12px;
@@ -632,26 +615,7 @@ label[hidden] {
   color: #476258;
   margin-bottom: 10px;
 }
-#savedRows > div {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-#savedRows input {
-  margin: 0;
-  width: 18px;
-  height: 18px;
-  flex: none;
-  accent-color: #174f40;
-  cursor: pointer;
-}
-#savedRows button {
-  min-width: 0;
-  flex: 1;
-}
-#savedRows input:checked + button {
-  background: #eaf6ed;
-}
+
 @font-face {
   font-family: Inter;
   src: url('/inter.woff2');
@@ -754,7 +718,7 @@ textarea:focus-visible {
 .shell nav :is(button, a):hover {
   background: #ffffff12;
 }
-.shell nav #homeMenu,
+.shell:not(:has(.catalogPage:not([hidden]), #library[open])) nav #homeMenu,
 .shell:has(#library[open]) nav #libraryMenu {
   background: #245447;
   color: #abf5d4;
@@ -1334,19 +1298,7 @@ article .error {
 #library #searchLibrary {
   background: #f8faf9;
 }
-#savedRows button {
-  font-size: 13px;
-  min-height: 54px;
-}
-#savedRows img {
-  margin: 0;
-}
-#savedRows > div {
-  padding: 4px 0;
-}
-#savedRows {
-  margin: 12px 0;
-}
+
 #generate[aria-busy='true'] {
   opacity: 1;
   display: flex;
@@ -1389,5 +1341,275 @@ article .error {
   .shell nav :is(button, a):not([hidden]) {
     padding: 8px 4px;
     letter-spacing: -0.25px;
+  }
+}
+.brand[hidden],
+#brandLogo[hidden] {
+  display: none;
+}
+#brandLogo,
+#brandPreview img {
+  width: 100%;
+  height: 62px;
+  object-fit: contain;
+  margin: 0;
+  border-radius: 0;
+}
+#brandPreview {
+  background: #103731;
+  color: white;
+  max-width: 270px;
+  padding: 20px;
+  border-radius: 14px;
+  min-height: 92px;
+  display: flex;
+  align-items: center;
+}
+#settingsPage label {
+  max-width: 510px;
+}
+#settingsPage p {
+  max-width: 600px;
+}
+#brandNote,
+#masterNote {
+  margin-top: 12px;
+  color: #476258;
+}
+.content:has(.catalogPage:not([hidden])) > :not(.catalogPage, dialog) {
+  display: none;
+}
+.shell:has(.catalogPage:not([hidden])) nav #homeMenu {
+  background: none;
+  color: #cce1db;
+}
+.shell:has(#marketPage:not([hidden])) nav #manageMarkets,
+.shell:has(#settingsPage:not([hidden])) nav #settingsMenu {
+  background: #245447;
+  color: #abf5d4;
+}
+.catalogPage {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 24px;
+}
+.catalogPage h1,
+#library summary {
+  font-size: 24px;
+  line-height: 1.4;
+}
+.catalogPage button,
+.catalog button,
+.browse button {
+  width: auto;
+  padding: 9px 13px;
+  font-size: 13px;
+}
+.catalogPage .selection button,
+#restoreLogo,
+.browse button,
+.catalog .recordActions button {
+  background: #eff4f2;
+  color: #255044;
+}
+.catalogHead,
+.browse,
+.browse > div,
+.recordActions,
+.badges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.catalogHead,
+.browse {
+  justify-content: space-between;
+}
+.browse input {
+  margin: 0;
+  max-width: 540px;
+}
+.browse > div {
+  border-radius: 9px;
+  padding: 3px;
+  gap: 2px;
+  background: #edf3f0;
+}
+.browse button[aria-pressed='true'] {
+  background: #fff;
+  color: #106448;
+  box-shadow: 0 1px 4px #10382c20;
+}
+#downloadMarkets {
+  background: var(--green);
+  color: white;
+  margin-left: auto;
+}
+#library button.danger,
+#marketPage button.danger {
+  background: #fff2ef;
+  color: #aa3c30;
+}
+.catalog {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(224px, 100%), 1fr));
+  gap: 16px;
+  margin: 18px 0;
+}
+.catalog.list {
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+.record {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.record:has(:checked) {
+  background: #f5fffa;
+  border-color: #14946b;
+}
+.record > input {
+  position: absolute;
+  left: 17px;
+  top: 17px;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: #087b5c;
+  cursor: pointer;
+  z-index: 1;
+}
+.catalog .record button.visual {
+  background: #f4f7f6;
+  padding: 0;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 148px;
+}
+.visual > img {
+  object-fit: contain;
+  margin: 0;
+  width: 100%;
+  height: 146px;
+}
+#marketRows .visual {
+  height: 106px;
+}
+.recordInfo {
+  color: var(--muted);
+  font-size: 12px;
+  flex: 1;
+  min-width: 0;
+}
+.catalog .record button.recordName {
+  background: transparent;
+  color: var(--ink);
+  padding: 0;
+  font-weight: 660;
+  font-size: 15px;
+  line-height: 1.4;
+  text-align: left;
+  overflow-wrap: anywhere;
+  margin-bottom: 5px;
+}
+.recordName:hover {
+  text-decoration: underline;
+}
+.badges {
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.badgeLogo {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  color: white;
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 7px;
+}
+.badgeLogo img {
+  margin: 0;
+  width: 80%;
+  height: 80%;
+  border-radius: 0;
+  object-fit: contain;
+}
+.visual .badgeLogo {
+  width: 58px;
+  height: 58px;
+  font-size: 28px;
+  border-radius: 15px;
+}
+.recordActions button {
+  flex: 1;
+}
+.catalog.list .record {
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+}
+.list .record > input {
+  position: static;
+  flex: none;
+}
+.catalog.list .record .visual,
+#marketRows.list .visual,
+.list .visual > img {
+  height: 74px;
+  width: 80px;
+  flex: none;
+}
+.list .visual .badgeLogo {
+  width: 44px;
+  height: 44px;
+  font-size: 22px;
+}
+@media (max-width: 980px) {
+  #brandLogo {
+    width: 150px;
+    height: 40px;
+    margin-right: auto;
+  }
+}
+@media (max-width: 700px) {
+  .catalogPage {
+    padding: 14px;
+  }
+  .catalog.list .record {
+    display: grid;
+    grid-template-columns: 18px 60px 1fr;
+    gap: 10px;
+  }
+  .catalog.list .record .visual,
+  #marketRows.list .visual,
+  .list .visual > img {
+    width: 60px;
+    height: 60px;
+  }
+  .list .recordActions {
+    grid-column: 2/-1;
+  }
+  .browse,
+  .catalogHead {
+    flex-wrap: wrap;
+  }
+  .shell nav button:not([hidden]) {
+    width: auto;
+  }
+  #brandLogo {
+    width: 100%;
+    object-position: left;
   }
 }

@@ -53,4 +53,19 @@ test('local library survives restart, retains image bytes and rejects stale edit
   assert.equal((await two.post('', stored)).status, 200)
   assert.equal((await two.post('', stored)).status, 409)
   assert.equal((await (await two.get('?q=pendant')).json())[0].id, id)
+
+  const items = await (await two.get('/')).json()
+  const photoPath = '/photos/' + stored.images[0].id
+  assert.equal(
+    (await two.post('/delete', { items: [...items, { ...items[0], id: 999 }] }))
+      .status,
+    409,
+  )
+  assert.equal((await two.get(photoPath)).status, 200)
+  assert.equal((await two.post('/delete', { items })).status, 200)
+  assert.equal((await two.get(photoPath)).status, 404)
+  assert.equal((await two.get('/' + id)).status, 404)
+  const fresh = await (await two.post('', record)).json()
+  assert.ok(fresh.id > id)
+  assert.equal((await two.post('', { ...stored, revision: 1 })).status, 409)
 })

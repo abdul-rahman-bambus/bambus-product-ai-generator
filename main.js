@@ -684,3 +684,16 @@ drop.ondrop = (e) => {
   $('photo').files = e.dataTransfer.files
   $('photo').dispatchEvent(new Event('change'))
 }
+
+document.addEventListener('products-deleted', ({ detail }) => {
+  if (!entry || !detail.includes(entry.id)) return
+  dirty = false
+  entry = null
+  drafts = []
+  reference = ''
+  removePhoto()
+  $('results').hidden = $('savedPanel').hidden = true
+  $('empty').hidden = false
+  $('copy').disabled = true
+  message(status, 'Product deleted')
+})

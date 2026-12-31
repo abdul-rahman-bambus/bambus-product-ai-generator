@@ -6,8 +6,7 @@ import express from 'express'
 import { defaults } from './defaults.js'
 
 function valid(records) {
-  if (!Array.isArray(records) || !records.length || records.length > 500)
-    return false
+  if (!Array.isArray(records) || records.length > 500) return false
   const ids = new Set(),
     names = new Set()
   for (const m of records) {
@@ -101,6 +100,26 @@ export function marketRouter(file) {
         error: 'Another browser saved changes. Reload before editing again.',
       })
     res.json({ revision: revision + 1 })
+  })
+  db.exec(
+    'CREATE TABLE IF NOT EXISTS branding (id INTEGER PRIMARY KEY, logo TEXT NOT NULL)',
+  )
+  router.get('/branding', (_, res) =>
+    res.json({
+      logo:
+        db.prepare('SELECT logo FROM branding WHERE id=1').get()?.logo || '',
+    }),
+  )
+  router.put('/branding', express.json({ limit: '1mb' }), (req, res) => {
+    const logo = req.body?.logo
+    if (
+      typeof logo !== 'string' ||
+      (logo &&
+        !/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/]+=*$/.test(logo))
+    )
+      return res.sendStatus(400)
+    db.prepare('INSERT OR REPLACE INTO branding VALUES(1,?)').run(logo)
+    res.json({ logo })
   })
   router.use('/library', library(db))
   return router

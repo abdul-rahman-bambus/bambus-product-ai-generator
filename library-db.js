@@ -23,6 +23,14 @@ export function library(db) {
  id INTEGER PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL, revision INTEGER DEFAULT 1, updated INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS photos(
  id INTEGER PRIMARY KEY, product INTEGER REFERENCES products(id), kind TEXT NOT NULL, mime TEXT NOT NULL, bytes BLOB NOT NULL);
+ CREATE TABLE IF NOT EXISTS deleted_ids(kind TEXT PRIMARY KEY, highest INTEGER NOT NULL);
+ INSERT OR IGNORE INTO deleted_ids VALUES('products',0),('photos',0);
+ CREATE TRIGGER IF NOT EXISTS retain_product_id AFTER DELETE ON products BEGIN
+ UPDATE deleted_ids SET highest=max(highest,OLD.id) WHERE kind='products';
+ END;
+ CREATE TRIGGER IF NOT EXISTS retain_photo_id AFTER DELETE ON photos BEGIN
+ UPDATE deleted_ids SET highest=max(highest,OLD.id) WHERE kind='photos';
+ END;
  CREATE INDEX IF NOT EXISTS photos_product ON photos(product);
  `)
   const router = express.Router()
@@ -31,12 +39,57 @@ export function library(db) {
     const offset = Math.max(0, Number.parseInt(req.query.offset) || 0)
     const rows = db
       .prepare(
-        `SELECT id,title,updated,
+        `SELECT id,title,updated,revision,body,
  (SELECT max(id) FROM photos WHERE product=products.id) AS image
  FROM products WHERE instr(lower(title),lower(?))>0 ORDER BY updated DESC,id DESC LIMIT 21 OFFSET ?`,
       )
       .all(q, offset)
-    res.json(rows)
+    res.json(
+      rows.map(({ body, ...row }) => ({
+        ...row,
+        markets: JSON.parse(body)
+          .drafts.map(
+            (d) => d.market && { id: d.market.id, name: d.market.name },
+          )
+          .filter(Boolean),
+      })),
+    )
+  })
+  router.post('/delete', express.json({ limit: '1mb' }), (req, res) => {
+    const items = req.body?.items
+    if (
+      !Array.isArray(items) ||
+      !items.length ||
+      !items.every(
+        (r) =>
+          Number.isSafeInteger(r?.id) &&
+          Number.isSafeInteger(r.updated) &&
+          Number.isSafeInteger(r.revision),
+      )
+    )
+      return res.sendStatus(400)
+    const photos = db.prepare('DELETE FROM photos WHERE product=?')
+    const remove = db.prepare(
+      'DELETE FROM products WHERE id=? AND updated=? AND revision=?',
+    )
+    db.exec('BEGIN IMMEDIATE')
+    try {
+      for (const { id, updated, revision } of items) {
+        photos.run(id)
+        if (!remove.run(id, updated, revision).changes) {
+          db.exec('ROLLBACK')
+          return res.status(409).json({
+            error:
+              'A selected product changed. Clear the selection and refresh before deleting.',
+          })
+        }
+      }
+      db.exec('COMMIT')
+      res.json({ deleted: items.length })
+    } catch (err) {
+      db.exec('ROLLBACK')
+      throw err
+    }
   })
   router.get('/photos/:id', (req, res) => {
     const photo = db
@@ -86,7 +139,9 @@ export function library(db) {
         return res.sendStatus(404)
       const mime = req.get('content-type').split(';')[0]
       const result = db
-        .prepare('INSERT INTO photos(product,kind,mime,bytes) VALUES(?,?,?,?)')
+        .prepare(
+          `INSERT INTO photos(id,product,kind,mime,bytes) SELECT max(highest,coalesce((SELECT max(id) FROM photos),0))+1,?,?,?,? FROM deleted_ids WHERE kind='photos'`,
+        )
         .run(id, kind, mime, req.body)
       db.prepare('UPDATE products SET updated=? WHERE id=?').run(Date.now(), id)
       res.json({ id: result.lastInsertRowid, kind, mime })
@@ -107,7 +162,9 @@ export function library(db) {
     const body = JSON.stringify({ drafts, inputs, provider })
     if (id === undefined) {
       const saved = db
-        .prepare('INSERT INTO products(title,body,updated) VALUES(?,?,?)')
+        .prepare(
+          `INSERT INTO products(id,title,body,updated) SELECT max(highest,coalesce((SELECT max(id) FROM products),0))+1,?,?,? FROM deleted_ids WHERE kind='products'`,
+        )
         .run(title, body, Date.now())
       return res.json({ id: saved.lastInsertRowid, revision: 1 })
     }
@@ -119,12 +176,10 @@ export function library(db) {
       )
       .run(title, body, Date.now(), id, revision)
     if (!result.changes)
-      return res
-        .status(409)
-        .json({
-          error:
-            'This product changed elsewhere. Export your edits before reopening it.',
-        })
+      return res.status(409).json({
+        error:
+          'This product changed elsewhere. Export your edits before reopening it.',
+      })
     res.json({ id, revision: revision + 1 })
   })
   return router

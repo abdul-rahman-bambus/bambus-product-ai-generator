@@ -10,6 +10,7 @@
   <body>
     <div class="shell">
       <nav aria-label="Workspace">
+        <img hidden id="brandLogo" alt="Bambus" />
         <div class="brand">
           <svg width="34" height="36" viewBox="0 0 36 36" aria-hidden="true">
             <path
@@ -33,10 +34,15 @@
             <use href="/ui.svg#i-layers" /></svg
           >Product Library
         </button>
-        <button id="manageMarkets" aria-haspopup="dialog">
+        <button id="manageMarkets">
           <svg class="ico" aria-hidden="true">
             <use href="/ui.svg#i-store" /></svg
           >Marketplace Master
+        </button>
+        <button id="settingsMenu">
+          <svg class="ico" aria-hidden="true">
+            <use href="/ui.svg#i-sliders-horizontal" /></svg
+          >Settings
         </button>
         <div class="storage">
           <svg class="ico" aria-hidden="true">
@@ -99,28 +105,75 @@
               >Bulk import
             </button>
           </div>
+          <div id="settingsPage" class="catalogPage" hidden>
+            <h1>Settings</h1>
+            <p>Customize the logo at the top of the sidebar.</p>
+            <div id="brandPreview"></div>
+            <label
+              >Workspace logo<input
+                id="logoFile"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+            /></label>
+            <p>
+              Use a PNG, JPEG or WebP under 4 MB. A transparent, light logo
+              works best on the dark sidebar. Include your business name in the
+              image if needed.
+            </p>
+            <button id="saveLogo">Save logo</button>
+            <button id="restoreLogo">Restore Bambus logo</button>
+            <div id="brandNote" role="status"></div>
+          </div>
+          <div id="marketPage" class="catalogPage" hidden>
+            <div class="catalogHead">
+              <h1>Marketplace Master</h1>
+              <button id="addMarket">+ Add marketplace</button>
+            </div>
+            <p>Manage logos, listing instructions and export formats.</p>
+            <div class="browse">
+              <input
+                id="findMarket"
+                type="search"
+                placeholder="Search marketplaces"
+                aria-label="Search marketplaces"
+              />
+              <div id="marketViews"></div>
+            </div>
+            <div class="selection">
+              <button id="markAll">Select visible</button
+              ><button id="markNone">Clear selection</button
+              ><button class="danger" id="removeMarkets">Delete selected</button
+              ><button id="downloadMarkets">Export Excel</button>
+            </div>
+            <div id="masterNote" role="status"></div>
+            <div class="catalog" id="marketRows"></div>
+          </div>
           <details id="library" hidden>
             <summary>Product Library</summary>
             <p>
               Open a saved product to edit it, or select products to export.
             </p>
-            <input
-              type="search"
-              id="searchLibrary"
-              placeholder="Search saved titles"
-              aria-label="Search saved titles"
-            />
+            <div class="browse">
+              <input
+                type="search"
+                id="searchLibrary"
+                placeholder="Search saved titles"
+                aria-label="Search saved titles"
+              />
+              <div id="productViews"></div>
+            </div>
             <div class="selection">
               <button id="selectPage">Select page</button>
               <button id="clearSelection">Clear selection</button>
-              <button id="exportSelected" disabled>
+              <button id="deleteProducts" class="danger">Delete selected</button
+              ><button id="exportSelected" disabled>
                 Export Excel with images (0)
               </button>
             </div>
             <div id="exportNote" role="status">
               One sheet per marketplace using saved listings and image previews.
             </div>
-            <div id="savedRows"></div>
+            <div id="savedRows" class="catalog"></div>
             <button id="older">Next page</button>
             <button id="newer">Previous page</button>
             <div role="status" id="libraryNote"></div>

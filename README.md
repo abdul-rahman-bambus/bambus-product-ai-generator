@@ -107,3 +107,11 @@ Every saved image version is embedded as a 240 × 240 JPEG preview with white pa
 [Desktop preview](docs/studio-desktop.png) · [Mobile preview](docs/studio-mobile.png)
 
 Use the toolbar to choose a provider and generation mode. Drop a product photo into Product details or click the upload area. **Bulk import** opens the workbook tools. Use **Product Library** for saved products and **Marketplace Master** to configure marketplaces. The navigation moves above the form on narrow screens.
+
+### Catalogs and branding
+
+Product Library and Marketplace Master both offer Grid and List views. Select records individually or use Select page (products) or Select visible (marketplaces). The selection persists across views and searches. Edit opens a single record. Export Excel uses the selected saved records. The marketplace workbook includes the logo or initial, active status, image settings, listing instructions and column headers.
+
+Confirm deletion only after checking the selection. Product deletion permanently removes the saved drafts and photos together. Marketplace deletion removes its configuration from future selections and keeps previously saved product drafts. Older drafts match marketplace logos by name when possible.
+
+In **Settings**, select a PNG, JPEG or WebP under 4 MB, check the preview and click **Save logo**. The image replaces the sidebar icon and wordmark. **Restore Bambus logo** resets it. Local mode stores the branding in the existing SQLite file. Cloud preview stores branding in the current browser.

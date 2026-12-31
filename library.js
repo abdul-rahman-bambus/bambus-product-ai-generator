@@ -1,3 +1,5 @@
+import { views, card } from './catalog.js'
+import { logoFor } from './markets.js'
 import { exportLibrary } from './library-export.js'
 import { ready, localLibrary } from './markets.js'
 const $ = (id) => document.getElementById(id)
@@ -28,7 +30,10 @@ export async function storeProduct(product) {
   const snapshot = drafts.map(({ market, values }) => {
     if (!market) return { market: null, values }
     const { name, width, height, columns, format } = market
-    return { market: { name, width, height, columns, format }, values }
+    return {
+      market: { id: market.id, name, width, height, columns, format },
+      values,
+    }
   })
   Object.assign(
     product,
@@ -96,48 +101,86 @@ export async function refreshLibrary() {
       ? ''
       : 'No saved products found.'
     for (const row of results.slice(0, 20)) {
-      const button = document.createElement('button')
-      if (row.image) {
-        const img = new Image()
-        img.alt = ''
-        img.loading = 'lazy'
-        img.src = imageUrl({ id: row.image })
-        button.append(img)
-      }
-      button.append(row.title + ' · ' + new Date(row.updated).toLocaleString())
-      button.onclick = () => openProduct(row.id)
-      const group = document.createElement('div'),
-        box = document.createElement('input')
-      box.type = 'checkbox'
-      box.value = row.id
-      box.setAttribute(
-        'aria-label',
-        'Select ' + row.title + ' (#' + row.id + ')',
-      )
-      box.checked = selection.has(row.id)
-      box.onchange = () => {
-        if (box.checked) selection.add(row.id)
-        else selection.delete(row.id)
-        selectionCount()
-      }
-      group.append(box, button)
-      $('savedRows').append(group)
+      const img = new Image()
+      img.alt = ''
+      img.loading = 'lazy'
+      img.src = row.image ? imageUrl({ id: row.image }) : '/listing.svg'
+      const badges = document.createElement('div')
+      badges.className = 'badges'
+      for (const market of row.markets) badges.append(logoFor(market))
+      if (!row.markets.length) badges.textContent = 'General'
+      const item = card({
+        id: row.id,
+        name: row.title,
+        subtitle: new Date(row.updated).toLocaleDateString() + ' · #' + row.id,
+        media: img,
+        badges,
+        checked: selection.has(row.id),
+        choose: (on) => {
+          if (on) selection.set(row.id, row)
+          else selection.delete(row.id)
+          selectionCount()
+        },
+        edit: () => openProduct(row.id),
+        remove: () => deleteProducts([row]),
+      })
+      $('savedRows').append(item)
     }
   } catch (e) {
     $('libraryNote').textContent = e.message
   }
 }
-const selection = new Set()
+const selection = new Map()
+views($('productViews'), $('savedRows'))
+async function deleteProducts(rows) {
+  if (!rows.length || exporting) return
+  const names = rows
+    .slice(0, 5)
+    .map((r) => r.title + ' (#' + r.id + ')')
+    .join(', ')
+  if (
+    !confirm(
+      'Permanently delete ' +
+        rows.length +
+        ' product(s) and all their saved images?\n' +
+        names +
+        (rows.length > 5 ? '…' : ''),
+    )
+  )
+    return
+  try {
+    await request('/delete', {
+      items: rows.map(({ id, updated, revision }) => ({
+        id,
+        updated,
+        revision,
+      })),
+    })
+    for (const row of rows) selection.delete(row.id)
+    document.dispatchEvent(
+      new CustomEvent('products-deleted', { detail: rows.map((r) => r.id) }),
+    )
+    selectionCount()
+    offset = 0
+    await refreshLibrary()
+    $('exportNote').textContent = 'Deleted ' + rows.length + ' product(s).'
+  } catch (e) {
+    $('libraryNote').textContent = e.message
+  }
+}
+$('deleteProducts').onclick = () => deleteProducts([...selection.values()])
+
 let exporting = false
 export function selectionCount() {
-  $('exportSelected').disabled = exporting || !selection.size
+  $('deleteProducts').disabled = $('exportSelected').disabled =
+    exporting || !selection.size
   $('exportSelected').textContent =
     'Export Excel with images (' + selection.size + ')'
 }
 $('selectPage').onclick = () => {
   for (const box of $('savedRows').querySelectorAll('input')) {
     box.checked = true
-    selection.add(Number(box.value))
+    box.onchange()
   }
   selectionCount()
 }
@@ -154,7 +197,7 @@ $('exportSelected').onclick = async () => {
   const report = (text) => ($('exportNote').textContent = text)
   try {
     await exportLibrary(
-      [...selection],
+      [...selection.keys()],
       (id) => request('/' + id),
       imageUrl,
       report,
@@ -179,9 +222,10 @@ export function setupLibrary(open) {
       $('searchLibrary').focus({ preventScroll: true })
     }
     $('library').ontoggle = () => {
-      $('locationName').textContent = $('library').open
-        ? 'Product Library'
-        : 'Product Studio'
+      if ($('marketPage').hidden && $('settingsPage').hidden)
+        $('locationName').textContent = $('library').open
+          ? 'Product Library'
+          : 'Product Studio'
       refreshLibrary()
     }
     $('searchLibrary').oninput = () => {
