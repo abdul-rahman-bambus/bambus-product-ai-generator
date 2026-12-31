@@ -28,7 +28,7 @@ export function canvaRouter({ id, secret, request = fetch, pause = delay }) {
     next()
   })
   router.get('/status', (req, res) =>
-    res.json({ configured, connected: !!req.canva?.token }),
+    res.json({ configured, connected: !!req.canva?.token, redirectUri: callback }),
   )
   router.post('/disconnect', (req, res) => {
     sessions.delete(req.sid)

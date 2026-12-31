@@ -7,11 +7,13 @@ import { canvaRouter } from './canva.js'
 
 test('Canva local authorization, callback replay protection and design import', async (t) => {
   const app = express()
+  const redirect = 'http://127.0.0.1:5190/api/canva/callback'
   let challenge,
     uploads = 0
   const url = 'https://www.canva.com/design/sample/edit'
   const request = async (path, options) => {
     if (path.endsWith('/oauth/token')) {
+      assert.equal(options.body.get('redirect_uri'), redirect)
       assert.equal(
         createHash('sha256')
           .update(options.body.get('code_verifier'))
@@ -78,6 +80,8 @@ test('Canva local authorization, callback replay protection and design import', 
   assert.equal((await call('import', 'POST')).code, 401)
   const auth = await call('connect', 'POST')
   const params = new URL(auth.headers.location).searchParams
+  assert.equal(JSON.parse((await call('status')).data).redirectUri, redirect)
+  assert.deepEqual(params.getAll('redirect_uri'), [redirect])
   challenge = params.get('code_challenge')
   cookie = auth.headers['set-cookie'][0].split(';')[0]
   assert.equal((await call('callback?state=bad')).code, 400)

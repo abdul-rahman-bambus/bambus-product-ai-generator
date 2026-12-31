@@ -99,7 +99,7 @@ async function status() {
   try {
     const response = await fetch('/api/canva/status')
     if (!response.ok) throw Error()
-    const { configured, connected } = await response.json()
+    const { configured, connected, redirectUri } = await response.json()
     $('loginCanva').hidden = !configured || connected
     $('sendCanva').hidden = $('forgetCanva').hidden = !connected
     if (!configured)
@@ -111,7 +111,9 @@ async function status() {
         'Connected. Sending uploads the displayed photo and ad text to Canva.',
       )
     else if (!connected)
-      report('Approve access in the new tab, then return here.')
+      report(
+        'In Canva’s OAuth settings, register this redirect URI for the same client ID. Return navigation is separate. ' + redirectUri,
+      )
   } catch {
     report(
       'Direct connection requires the local app at 127.0.0.1:5190. You can still download the PPTX.',
