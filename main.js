@@ -1,10 +1,11 @@
+import { targets, picture, workbook } from './markets.js'
 import './ads.js'
 import { resetPhoto } from './studio.js'
 import { listing } from './listing.js'
 import { columns, save, load } from './excel.js'
 
 const $ = (id) => document.getElementById(id)
-const form = document.querySelector('form')
+const form = document.querySelector('section > form')
 const status = document.querySelector('footer')
 const fields = ['title', 'description', 'bullets', 'keywords', 'meta']
 const headings = [
@@ -36,7 +37,7 @@ function busy(label) {
   $('generate').textContent =
     label || (count ? '✦  Generate another listing' : '✦  Generate listing')
 }
-async function api(path, data) {
+async function api(path, data, retry = true) {
   const response = await fetch(
     '/api/' + path,
     data
@@ -50,6 +51,20 @@ async function api(path, data) {
   if (!response.headers.get('content-type')?.includes('application/json'))
     throw Error('Restart the Bambus server with npm start.')
   const result = await response.json()
+  // Retry only a local limiter rejection, never a billed provider response.
+  if (
+    retry &&
+    response.status === 429 &&
+    result.error === 'Wait a minute before generating more.'
+  ) {
+    const delay = Number(response.headers.get('retry-after')) || 60
+    message(
+      progress,
+      'Pausing for the local request limit. Resuming in ' + delay + ' seconds.',
+    )
+    await new Promise((resolve) => setTimeout(resolve, (delay + 1) * 1000))
+    return api(path, data, false)
+  }
   if (!response.ok) throw Error(result.error || 'Request failed. Try again.')
   return result
 }
@@ -66,7 +81,7 @@ function displayProvider() {
     ? 'Generation sends inputs to OpenAI. Each request is billed separately.'
     : provider.value === 'ollama'
       ? 'Gemma 3 runs on the Bambus server. Photos stay on your computer when running locally. First load may take a few minutes.'
-      : 'English text only. Choose Ollama to identify a product from a photo.'
+      : 'Basic English template. Choose Ollama for photos and custom marketplace instructions.'
   $('image').hidden = !ai || draftProvider !== 'openai'
   $('imageStatus').textContent = $('image').hidden
     ? ''
@@ -77,7 +92,7 @@ function displayProvider() {
       rows.length +
         ' products · ' +
         name() +
-        (ai ? ' · One billed request per row.' : ''),
+        (ai ? ' · One billed request per row per selected marketplace.' : ''),
     )
 }
 provider.onchange = displayProvider
@@ -165,6 +180,83 @@ $('photo').onchange = async (e) => {
     busy()
   }
 }
+
+let drafts = [],
+  active = 0
+function syncDraft() {
+  if (drafts.length) drafts[active].values = values()
+}
+function showDraft() {
+  active = Number($('draft').value)
+  const { market, values: row } = drafts[active]
+  fields.forEach((k, i) => {
+    $(k).value = row[i]
+    $(k).parentElement.firstChild.textContent = market
+      ? market.columns.split('|')[i]
+      : headings[i]
+  })
+  $('marketPicture').hidden = !market || (!reference && $('download').hidden)
+  if (market)
+    $('marketPicture').textContent =
+      'Download ' +
+      market.name +
+      ' · ' +
+      market.width +
+      ' × ' +
+      market.height +
+      ' ' +
+      market.format.toUpperCase()
+  $('export').textContent =
+    drafts.length > 1 ? 'Export all · Excel' : 'Export Excel'
+}
+$('draft').onchange = () => {
+  syncDraft()
+  showDraft()
+}
+$('marketPicture').onclick = () =>
+  picture(
+    drafts[active].market,
+    $('download').hidden ? reference : $('download').href,
+  ).catch((err) => message(status, err.message, true))
+$('studio').addEventListener('toggle', () => {
+  const list = targets()
+  $('studioMarketLabel').hidden = $('marketStudio').hidden = !list[0]
+  $('studioMarket').replaceChildren(
+    ...list
+      .filter(Boolean)
+      .map(
+        (m, i) =>
+          new Option(
+            m.name + ' · ' + m.width + ' × ' + m.height + ' ' + m.format,
+            i,
+          ),
+      ),
+  )
+})
+$('marketStudio').onclick = () =>
+  picture(targets()[Number($('studioMarket').value)], $('preview'))
+async function forMarket(data, m) {
+  if (!m) return generate(data)
+  const result = await generate({
+    ...data,
+    marketplace: m.name,
+    listingStyle: m.guide,
+    fieldLabels: m.columns,
+  })
+  if (provider.value === 'template') {
+    result.title = [data.product, data.features.split('\n')[0]]
+      .filter(Boolean)
+      .join(' – ')
+    if (m.id === 6) {
+      result.description += ' Discover more today.'
+      result.keywords = result.keywords
+        .split(', ')
+        .map((v) => '#' + v.replace(/\s/g, ''))
+        .join(' ')
+    }
+  }
+  return result
+}
 form.onsubmit = async (e) => {
   e.preventDefault()
   const data = { ...details(), photo }
@@ -174,18 +266,53 @@ form.onsubmit = async (e) => {
     if (!data.product && !data.features && !photo)
       throw Error('Enter a product idea, features or a photo.')
     await check()
-    const result = await generate(data)
-    fields.forEach((k) => ($(k).value = result[k]))
+    const next = [],
+      errors = [],
+      list = targets()
+    for (const market of list) {
+      message(
+        status,
+        'Generating ' +
+          (market?.name || 'listing') +
+          ' · ' +
+          (next.length + errors.length + 1) +
+          ' of ' +
+          list.length,
+      )
+      try {
+        const result = await forMarket(data, market)
+        next.push({ market, values: fields.map((k) => result[k]) })
+      } catch (err) {
+        errors.push((market ? market.name + ' · ' : '') + err.message)
+      }
+    }
+    if (!next.length) throw Error(errors.join(' / '))
+    drafts = next
+    $('draft').replaceChildren(
+      ...drafts.map(
+        ({ market }, i) => new Option(market?.name || 'General', i),
+      ),
+    )
+    $('draftLabel').hidden = !drafts[0].market
     reference = photo
     $('empty').hidden = true
     $('results').hidden = false
     $('download').hidden = true
     $('generatedAd').hidden = true
+    showDraft()
     draftProvider = provider.value
     displayProvider()
     message(
       status,
-      'Draft ' + ++count + ' · ' + name() + ' · Edit any field below',
+      'Draft ' +
+        ++count +
+        ' · ' +
+        name() +
+        ' · ' +
+        drafts.length +
+        ' ready. ' +
+        errors.join(' / '),
+      !!errors,
     )
   } catch (err) {
     message(status, err.message, true)
@@ -207,10 +334,21 @@ $('copy').onclick = async () => {
     )
   }
 }
-$('export').onclick = () =>
-  save([headings, values()], 'listing').catch((e) =>
-    message(status, e.message, true),
-  )
+$('export').onclick = async () => {
+  syncDraft()
+  try {
+    if (!drafts[0].market) await save([headings, values()], 'listing')
+    else
+      await workbook(
+        drafts.map(({ market, values }) => ({
+          market,
+          rows: [market.columns.split('|'), values],
+        })),
+      )
+  } catch (err) {
+    message(status, err.message, true)
+  }
+}
 $('image').onclick = async () => {
   busy('Creating image…')
   const el = $('imageStatus')
@@ -225,6 +363,8 @@ $('image').onclick = async () => {
     $('download').href = src
     $('download').querySelector('img').src = src
     $('download').hidden = false
+    syncDraft()
+    showDraft()
     $('generatedAd').hidden = false
     message(el, 'OpenAI concept image · Check details before use.')
     $('download').scrollIntoView({ block: 'nearest' })
@@ -249,7 +389,9 @@ $('excel').onchange = async (e) => {
       progress,
       rows.length +
         ' products ready. ' +
-        (ai ? 'One billed OpenAI request per row.' : name()),
+        (ai
+          ? 'One billed OpenAI request per row per selected marketplace.'
+          : name()),
     )
   } catch (err) {
     message(progress, err.message, true)
@@ -264,33 +406,52 @@ $('batch').onclick = async () => {
     await check()
     if (provider.value === 'template' && language !== 'English')
       throw Error('Choose Ollama or OpenAI for translations.')
-    const output = [[...columns, ...headings, 'Status']]
-    let failed = 0
-    for (const row of rows) {
-      message(
-        progress,
-        'Generating ' + output.length + ' of ' + rows.length + '…',
-      )
-      try {
-        const result = await generate({ ...row, tone, language })
-        output.push([
-          ...Object.values(row),
-          ...fields.map((k) => result[k]),
-          name(),
-        ])
-      } catch (err) {
-        failed++
-        output.push([
-          ...Object.values(row),
-          ...fields.map(() => ''),
-          err.message,
-        ])
+    const sheets = [],
+      list = targets(),
+      total = list.length * rows.length
+    let failed = 0,
+      done = 0
+    for (const market of list) {
+      const output = [
+        [
+          ...columns,
+          ...(market ? market.columns.split('|') : headings),
+          'Status',
+        ],
+      ]
+      sheets.push({ market, rows: output })
+      for (const row of rows) {
+        message(
+          progress,
+          (market?.name || 'Generating') +
+            ' · ' +
+            ++done +
+            ' of ' +
+            total +
+            '…',
+        )
+        try {
+          const result = await forMarket({ ...row, tone, language }, market)
+          output.push([
+            ...Object.values(row),
+            ...fields.map((k) => result[k]),
+            name(),
+          ])
+        } catch (err) {
+          failed++
+          output.push([
+            ...Object.values(row),
+            ...fields.map(() => ''),
+            err.message,
+          ])
+        }
       }
     }
-    await save(output, 'bambus-listings')
+    if (list[0]) await workbook(sheets)
+    else await save(sheets[0].rows, 'bambus-listings')
     message(
       progress,
-      rows.length -
+      total -
         failed +
         ' generated · ' +
         failed +

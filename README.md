@@ -71,3 +71,13 @@ References: https://www.canva.dev/docs/connect/authentication/ and https://www.c
 ### Import a Canva edit
 
 Send a new ad after connecting, open the edit link and wait for Canva to save changes. Use Return to Bambus Product AI. Bambus requests page 1 as a PNG for the design it sent in this session. Use Refresh from Canva to retry if an edit is missing or the browser blocked the handoff. Compare with the original layout and download the PNG before closing the dialog. Text layers remain editable in Canva. Bambus keeps the original product, listing and PPTX layout unchanged. Designs created before this update or outside the current session remain available through Canva Projects.
+
+### Marketplace master
+
+Open **Manage master** to edit a record or select **+ Add marketplace** at the end of the list. You can replace its icon with a logo, deactivate it, and change the five Excel headers, AI writing instructions, dimensions and image format. Records stay in local storage for this browser profile and site address. Clearing site data removes edits. The bundled Shopify, WooCommerce, Instagram, Facebook and Etsy marks come from Simple Icons. Other records use initials or a symbol until you upload a logo.
+
+Choose one or more marketplaces before generating. Leave all unchecked for a general listing. Ollama and OpenAI process one product and marketplace at a time. With OpenAI, 25 rows and 10 selections mean 250 separately billed listing requests. The basic English template does not interpret custom instructions.
+
+Switch drafts to review and edit. Export Excel includes all successful drafts in separate worksheets. Bulk listings use the same selection and include a status per row. Review the sheets against your seller portal's current category template before uploading.
+
+Download an image for the displayed draft from its reference photo or generated image. For background changes, open Photo studio and pick a selected marketplace size there. Each download fits the full image inside the chosen dimensions with white padding. Sizes are editable starting points. Check current requirements before publishing.

@@ -25,6 +25,72 @@
           <option value="openai">OpenAI · Paid API</option>
         </select>
       </label>
+      <div id="markets">
+        <h2>Marketplaces <button id="manageMarkets">Manage master</button></h2>
+        <div id="channels"></div>
+        <button id="allMarkets">Select all</button>
+        <button id="noneMarkets">Clear selection</button>
+        <small id="marketCount"></small>
+      </div>
+      <dialog id="master">
+        <h2>
+          Marketplace master
+          <button id="exitMaster" aria-label="Close">×</button>
+        </h2>
+        <label
+          >Choose a record or add a marketplace<select id="records"></select
+        ></label>
+        <form id="marketForm">
+          <label>Name<input name="name" required maxlength="26" /></label>
+          <label
+            >Replace logo<input
+              type="file"
+              name="logo"
+              accept="image/png,image/jpeg,image/webp"
+          /></label>
+          <label
+            >Listing instructions<textarea
+              name="guide"
+              required
+              maxlength="500"
+            ></textarea>
+          </label>
+          <label
+            >Excel headers · title | description | highlights | keywords |
+            summary<input name="columns" required maxlength="250"
+          /></label>
+          <div class="pair">
+            <label
+              >Width (px)<input
+                type="number"
+                name="width"
+                min="256"
+                max="4096"
+                required /></label
+            ><label
+              >Height (px)<input
+                type="number"
+                name="height"
+                min="256"
+                max="4096"
+                required
+            /></label>
+          </div>
+          <label
+            >Image format<select name="format">
+              <option value="jpeg">JPEG</option>
+              <option value="png">PNG</option>
+              <option value="webp">WebP</option>
+            </select></label
+          >
+          <label
+            ><input type="checkbox" name="active" /> Available for
+            selection</label
+          >
+          <div role="alert" id="marketError"></div>
+          <button>Save on this browser</button>
+        </form>
+      </dialog>
       <details>
         <summary>Bulk listings · Excel</summary>
         <p>
@@ -135,6 +201,10 @@ Compact ceramic base</textarea>
             Try the sample lamp or enter your own product.
           </div>
           <div id="results" hidden>
+            <label id="draftLabel"
+              >Marketplace draft<select id="draft"></select
+            ></label>
+            <button id="marketPicture" hidden></button>
             <label>Product title<input id="title" dir="auto" /></label>
             <label
               >Description<textarea
@@ -248,7 +318,11 @@ Compact ceramic base</textarea>
             ><button type="button" id="cutout">Cutout PNG</button>
           </div>
           <button type="button" id="studioAd">Create Canva ad</button>
-          <button type="button" id="savePhoto">Download studio PNG</button>
+          <label id="studioMarketLabel" hidden
+            >Marketplace size<select id="studioMarket"></select></label
+          ><button type="button" id="marketStudio" hidden>
+            Download marketplace image</button
+          ><button type="button" id="savePhoto">Download studio PNG</button>
         </form>
       </div>
     </dialog>

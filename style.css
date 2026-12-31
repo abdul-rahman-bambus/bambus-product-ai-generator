@@ -461,3 +461,105 @@ button:disabled {
     max-height: 33vh;
   }
 }
+#markets,
+#master {
+  background: white;
+  border: 1px solid #dce3da;
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 16px;
+  color: #163d34;
+}
+#master {
+  width: min(560px, 94vw);
+  margin: auto;
+  max-height: 90vh;
+}
+#master::backdrop {
+  background: #092a24aa;
+}
+#marketForm {
+  padding: 0;
+  border: none;
+  box-shadow: none;
+}
+#markets button,
+#exitMaster {
+  width: auto;
+  background: #edf3eb;
+  color: #174f40;
+  padding: 8px 12px;
+  font-size: 14px;
+}
+#manageMarkets,
+#exitMaster {
+  float: right;
+}
+#channels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
+  gap: 8px;
+  margin: 14px 0;
+}
+#channels label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  padding: 10px;
+  border: 1px solid #dae5dd;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 14px;
+}
+#channels label:has(:checked) {
+  background: #eff9f2;
+  border-color: #21745b;
+}
+#channels span {
+  display: grid;
+  place-items: center;
+  color: white;
+  border-radius: 8px;
+  width: 30px;
+  height: 30px;
+  font-size: 18px;
+}
+#channels img {
+  width: 23px;
+  height: 23px;
+  object-fit: contain;
+}
+#channels input,
+#master input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #175341;
+}
+#marketError {
+  color: #ab3123;
+}
+#marketCount {
+  display: inline-block;
+  margin: 6px;
+}
+#marketPicture {
+  margin-top: 10px;
+}
+label[hidden] {
+  display: none;
+}
+#draft option {
+  color: #163d34;
+}
+#draft {
+  color: #163d34;
+}
+#channels span:has(img[src^='data:']) {
+  background: white !important;
+}
+#channels img[src^='data:'] {
+  width: 30px;
+  height: 30px;
+}

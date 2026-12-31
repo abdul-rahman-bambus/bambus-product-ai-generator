@@ -38,6 +38,8 @@ test('multilingual photo listing via simulated Responses API', async (t) => {
       const payload = JSON.parse(options.body)
       assert.equal(payload.text.format.strict, true)
       assert.match(payload.input[0].content[0].text, /Spanish/)
+      assert.match(payload.input[0].content[0].text, /Etsy/)
+      assert.match(payload.instructions, /marketplace/)
       assert.equal(payload.input[0].content[1].type, 'input_image')
       return Response.json({
         output: [
@@ -49,7 +51,7 @@ test('multilingual photo listing via simulated Responses API', async (t) => {
       })
     },
     'listing',
-    { photo: 'data:image/png;base64,YQ==', language: 'Spanish' },
+    { photo: 'data:image/png;base64,YQ==', language: 'Spanish', marketplace: 'Etsy' },
   )
   assert.deepEqual(await response.json(), listing)
 })
@@ -119,6 +121,8 @@ test('photo-only Ollama listing uses image bytes and never calls OpenAI', async 
       provider: 'ollama',
       photo: 'data:image/jpeg;base64,YQ==',
       language: 'French',
+      marketplace: 'Instagram',
+      listingStyle: 'Include hashtags',
     },
     async (data) => {
       payload = data
@@ -131,6 +135,9 @@ test('photo-only Ollama listing uses image bytes and never calls OpenAI', async 
   assert.deepEqual(await res.json(), listing)
   assert.deepEqual(payload.messages[1].images, ['YQ=='])
   assert.match(payload.messages[1].content, /French/)
+  assert.equal(JSON.parse(payload.messages[1].content).marketplace, 'Instagram')
+  assert.match(payload.messages[1].content, /Include hashtags/)
+  assert.match(payload.messages[0].content, /listingStyle/)
   assert.equal(payload.model, 'gemma3:4b')
   assert.equal(payload.format.type, 'object')
 })
