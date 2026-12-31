@@ -57,7 +57,14 @@ export function canvaRouter({ id, secret, request = fetch, pause = delay }) {
     })
     res.redirect(303, 'https://www.canva.com/api/oauth/authorize?' + query)
   })
+  // Editor returns are navigation only. Discard all parameters and keep OAuth intact.
+  router.get('/return', (_, res) => res.redirect(303, '/'))
   router.get('/callback', async (req, res) => {
+    // Older installations used the OAuth URL for both flows.
+    if (
+      typeof req.query.correlation_jwt === 'string' &&
+      !['code', 'state', 'error'].some(key => Object.hasOwn(req.query, key))
+    ) return res.redirect(303, '/')
     const { state, code } = req.query
     if (!state || state !== req.canva?.state)
       return res

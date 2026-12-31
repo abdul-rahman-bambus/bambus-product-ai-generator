@@ -78,6 +78,12 @@ test('Canva local authorization, callback replay protection and design import', 
   }
   assert.equal((await call('connect', 'POST', 'https://example.com')).code, 403)
   assert.equal((await call('import', 'POST')).code, 401)
+  for (const path of ['return', 'callback']) {
+    const result = await call(path + '?correlation_jwt=ignored&next=https://example.com')
+    assert.equal(result.code, 303)
+    assert.equal(result.headers.location, '/')
+    assert.equal(JSON.parse((await call('status')).data).connected, false)
+  }
   const auth = await call('connect', 'POST')
   const params = new URL(auth.headers.location).searchParams
   assert.equal(JSON.parse((await call('status')).data).redirectUri, redirect)
@@ -88,6 +94,11 @@ test('Canva local authorization, callback replay protection and design import', 
   const callback = 'callback?code=test&state=' + params.get('state')
   assert.equal((await call(callback)).code, 200)
   assert.equal((await call(callback)).code, 400)
+  assert.equal((await call('callback?correlation_jwt=test&code=bad')).code, 400)
+  for (const path of ['return', 'callback']) {
+    assert.equal((await call(path + '?correlation_jwt=ignored')).headers.location, '/')
+    assert.equal(JSON.parse((await call('status')).data).connected, true)
+  }
   assert.equal(JSON.parse((await call('import', 'POST')).data).url, url)
   assert.equal(uploads, 1)
   await call('disconnect', 'POST')
