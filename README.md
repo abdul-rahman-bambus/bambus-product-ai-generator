@@ -101,3 +101,9 @@ The library is available to browsers accessing this local server. It contains yo
 Open **Product Library** in the left menu. Tick individual rows or use **Select page**. Selections persist across searches and pages until you clear them or reload the page. Save any listing edits first. **Export Excel with images** loads the selected records from SQLite and creates one workbook grouped by saved marketplace. Different saved headers for the same marketplace get numbered tabs. General listings and standalone images go on the General sheet.
 
 Every saved image version is embedded as a 240 × 240 JPEG preview with white padding. Saved images belong to the product and appear on each applicable sheet. Full-resolution files remain available in the library. Products without photos still export. The export runs locally without AI requests.
+
+### Studio interface
+
+[Desktop preview](docs/studio-desktop.png) · [Mobile preview](docs/studio-mobile.png)
+
+Use the toolbar to choose a provider and generation mode. Drop a product photo into Product details or click the upload area. **Bulk import** opens the workbook tools. Use **Product Library** for saved products and **Marketplace Master** to configure marketplaces. The navigation moves above the form on narrow screens.

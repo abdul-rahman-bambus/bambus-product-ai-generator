@@ -178,7 +178,12 @@ export function setupLibrary(open) {
       $('library').scrollIntoView({ block: 'start' })
       $('searchLibrary').focus({ preventScroll: true })
     }
-    $('library').ontoggle = refreshLibrary
+    $('library').ontoggle = () => {
+      $('locationName').textContent = $('library').open
+        ? 'Product Library'
+        : 'Product Studio'
+      refreshLibrary()
+    }
     $('searchLibrary').oninput = () => {
       offset = 0
       refreshLibrary()

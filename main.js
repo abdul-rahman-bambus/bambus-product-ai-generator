@@ -40,6 +40,7 @@ function message(el, text, error = false) {
   el.classList.toggle('error', error)
 }
 function busy(label) {
+  $('generate').setAttribute('aria-busy', String(!!label))
   document
     .querySelectorAll('input,select,textarea,button')
     .forEach((el) => (el.disabled = !!label))
@@ -457,6 +458,7 @@ form.onsubmit = async (e) => {
           ' of ' +
           list.length,
       )
+      $('generate').textContent = status.textContent
       try {
         const result = await run(data, market)
         next.push({ market, values: fields.map((k) => result[k]) })
@@ -484,7 +486,7 @@ form.onsubmit = async (e) => {
         drafts.length +
         ' ready. ' +
         errors.join(' / '),
-      !!errors,
+      !!errors.length,
     )
   } catch (err) {
     message(status, err.message, true)
@@ -657,4 +659,28 @@ $('batch').onclick = async () => {
   } finally {
     busy()
   }
+}
+
+$('bulkToggle').onclick = () => {
+  $('bulk').open = !$('bulk').open
+  if ($('bulk').open) $('bulk').scrollIntoView({ block: 'nearest' })
+}
+$('bulk').ontoggle = () =>
+  $('bulkToggle').setAttribute('aria-expanded', String($('bulk').open))
+$('homeMenu').onclick = () => {
+  $('library').open = false
+  $('bulk').open = false
+}
+const drop = $('drop')
+drop.ondragover = (e) => {
+  e.preventDefault()
+  drop.classList.add('drag')
+}
+drop.ondragleave = () => drop.classList.remove('drag')
+drop.ondrop = (e) => {
+  e.preventDefault()
+  drop.classList.remove('drag')
+  if ($('photo').disabled || !e.dataTransfer.files.length) return
+  $('photo').files = e.dataTransfer.files
+  $('photo').dispatchEvent(new Event('change'))
 }
