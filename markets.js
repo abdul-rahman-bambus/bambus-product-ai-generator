@@ -5,6 +5,9 @@ const storage = 'bambus.markets.v1'
 let master = [],
   revision,
   browserOnly = false
+export function localLibrary() {
+  return !browserOnly && Number.isInteger(revision)
+}
 async function database(options) {
   const response = await fetch('/api/markets', {
     cache: 'no-store',

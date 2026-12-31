@@ -16,6 +16,19 @@
     </header>
     <main>
       <h1>Product studio</h1>
+      <details id="library" hidden>
+        <summary>Product library · Saved on this computer</summary>
+        <input
+          type="search"
+          id="searchLibrary"
+          placeholder="Search saved titles"
+          aria-label="Search saved titles"
+        />
+        <div id="savedRows"></div>
+        <button id="older">Next page</button>
+        <button id="newer">Previous page</button>
+        <div role="status" id="libraryNote"></div>
+      </details>
       <p>Create product listings, search keywords and studio images.</p>
       <label
         >Listing provider
@@ -211,6 +224,11 @@ Compact ceramic base</textarea>
             <h2>Your listing will appear here</h2>
             Try the sample lamp or enter your own product.
           </div>
+          <div id="savedPanel" hidden>
+            <div id="savedImages"></div>
+            <button id="saveListing">Save changes</button>
+            <div role="status" id="saveNote"></div>
+          </div>
           <div id="results" hidden>
             <label id="draftLabel"
               >Marketplace draft<select id="draft"></select
@@ -328,6 +346,9 @@ Compact ceramic base</textarea>
             <button type="reset">Reset</button
             ><button type="button" id="cutout">Cutout PNG</button>
           </div>
+          <button type="button" id="archiveStudio" hidden>
+            Save image to library
+          </button>
           <button type="button" id="studioAd">Create Canva ad</button>
           <label id="studioMarketLabel" hidden
             >Marketplace size<select id="studioMarket"></select></label

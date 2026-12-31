@@ -1,3 +1,12 @@
+import { localLibrary } from './markets.js'
+import {
+  setupLibrary,
+  refreshLibrary,
+  storeProduct,
+  source,
+  attach,
+  gallery,
+} from './library.js'
 import { fastRun } from './fast.js'
 import { ready, targets, picture, workbook } from './markets.js'
 import './ads.js'
@@ -144,6 +153,7 @@ const generate = (data) =>
     ? local(data)
     : api('listing', { ...data, provider: provider.value })
 function removePhoto() {
+  editingSaved = false
   resetPhoto()
   photo = ''
   $('photo').value = ''
@@ -158,6 +168,7 @@ $('clear').onclick = () => {
   form.elements.product.focus()
 }
 $('photo').onchange = async (e) => {
+  editingSaved = false
   const file = e.target.files[0]
   if (!file) return removePhoto()
   resetPhoto()
@@ -267,8 +278,148 @@ async function forMarket(data, m) {
   }
   return result
 }
+let entry,
+  dirty = false,
+  editingSaved = false
+function product(inputs, drafts) {
+  return { inputs, drafts, images: [], provider: provider.value }
+}
+function displayGallery() {
+  gallery(entry, async (src) => {
+    await setPhoto(src)
+    editingSaved = true
+    $('editPhoto').click()
+  })
+}
+async function setPhoto(src) {
+  removePhoto()
+  if (!src) return
+  photo = src
+  $('thumb').src = src
+  await $('thumb').decode()
+  $('reference').hidden = false
+}
+function present(next, ref, generated) {
+  drafts = next
+  $('draft').replaceChildren(
+    ...drafts.map(({ market }, i) => new Option(market?.name || 'General', i)),
+  )
+  $('draftLabel').hidden = !drafts[0]?.market
+  reference = ref
+  $('empty').hidden = true
+  $('results').hidden = !drafts.length
+  $('download').hidden = $('generatedAd').hidden = !generated
+  if (generated)
+    $('download').href = $('download').querySelector('img').src = generated
+  if (drafts.length) showDraft()
+  dirty = false
+}
+function discardOK() {
+  return !dirty || confirm('Discard unsaved listing edits?')
+}
+setupLibrary(async (read) => {
+  if (!discardOK()) return
+  busy('Opening…')
+  try {
+    const saved = await read()
+    const load = async (kind) => {
+      const img = saved.images.find((i) => i.kind === kind)
+      return img ? source(img) : ''
+    }
+    const ref = await load('Reference'),
+      generated = await load('Generated')
+    await setPhoto(ref)
+    for (const key of ['product', 'features', 'audience', 'tone', 'language'])
+      form.elements[key].value = saved.inputs[key] ?? ''
+    entry = saved
+    present(saved.drafts, ref, generated)
+    draftProvider = saved.provider
+    displayProvider()
+    displayGallery()
+    $('saveNote').textContent = 'Saved locally'
+    message(status, 'Opened from library · ' + saved.provider)
+    $('library').open = false
+    $('savedPanel').scrollIntoView({ block: 'center' })
+  } catch (e) {
+    $('libraryNote').textContent = e.message
+  } finally {
+    busy()
+  }
+})
+for (const k of fields)
+  $(k).addEventListener('input', () => {
+    if (!entry) return
+    dirty = true
+    $('saveNote').textContent = 'Unsaved edits · Save changes before leaving'
+  })
+window.addEventListener('beforeunload', (e) => {
+  if (dirty) {
+    e.preventDefault()
+    e.returnValue = true
+  }
+})
+async function saveEntry() {
+  syncDraft()
+  try {
+    await storeProduct(entry)
+    dirty = false
+    if (reference && !entry.images.some((i) => i.kind === 'Reference'))
+      await attach(entry, 'Reference', reference)
+    displayGallery()
+    $('saveNote').textContent = 'Saved locally'
+    await refreshLibrary()
+  } catch (e) {
+    dirty = true
+    $('saveNote').textContent = 'Save incomplete. ' + e.message
+  }
+}
+$('saveListing').onclick = async () => {
+  busy('Saving…')
+  try {
+    await saveEntry()
+  } finally {
+    busy()
+  }
+}
+async function archive(kind, src, standalone = false) {
+  if (!localLibrary()) return
+  let target = entry
+  if (!target?.id || standalone) {
+    target = product(
+      { ...details(), product: form.elements.product.value || kind + ' image' },
+      [],
+    )
+    await storeProduct(target)
+  }
+  await attach(target, kind, src)
+  if (target === entry) displayGallery()
+  await refreshLibrary()
+}
+$('archiveStudio').onclick = async () => {
+  try {
+    const standalone =
+      !entry || (!editingSaved && (!reference || photo !== reference))
+    await archive('Studio', $('preview').toDataURL(), standalone)
+    $('studioStatus').textContent = 'Image saved to product library.'
+  } catch (e) {
+    $('studioStatus').textContent = e.message
+  }
+}
+document.addEventListener('canva-import', async (e) => {
+  try {
+    await archive(
+      'Canva',
+      e.detail.blob,
+      e.detail.studio && !editingSaved && (!reference || photo !== reference),
+    )
+  } catch (err) {
+    $('syncMessage').textContent = 'Imported but not saved. ' + err.message
+  }
+})
+
 form.onsubmit = async (e) => {
   e.preventDefault()
+  if (!discardOK()) return
   const data = { ...details(), photo }
   busy('Generating…')
   message(status, 'Preparing your listing…')
@@ -312,19 +463,13 @@ form.onsubmit = async (e) => {
       }
     }
     if (!next.length) throw Error(errors.join(' / '))
-    drafts = next
-    $('draft').replaceChildren(
-      ...drafts.map(
-        ({ market }, i) => new Option(market?.name || 'General', i),
-      ),
-    )
-    $('draftLabel').hidden = !drafts[0].market
-    reference = photo
-    $('empty').hidden = true
-    $('results').hidden = false
-    $('download').hidden = true
-    $('generatedAd').hidden = true
-    showDraft()
+    present(next, photo, '')
+    if (localLibrary()) {
+      const { photo: ignored, ...inputs } = data
+      entry = product(inputs, next)
+      displayGallery()
+      await saveEntry()
+    }
     draftProvider = provider.value
     displayProvider()
     message(
@@ -393,6 +538,7 @@ $('image').onclick = async () => {
     $('generatedAd').hidden = false
     message(el, 'OpenAI concept image · Check details before use.')
     $('download').scrollIntoView({ block: 'nearest' })
+    await archive('Generated', src)
   } catch (err) {
     message(el, err.message, true)
   } finally {
@@ -432,6 +578,7 @@ $('batch').onclick = async () => {
     const run = chooseRun()
     if (provider.value === 'template' && language !== 'English')
       throw Error('Choose Ollama or OpenAI for translations.')
+    const libraryRows = new Map()
     const sheets = [],
       list = targets(),
       total = list.length * rows.length
@@ -458,6 +605,11 @@ $('batch').onclick = async () => {
         )
         try {
           const result = await run({ ...row, tone, language }, market, row)
+          if (!libraryRows.has(row))
+            libraryRows.set(row, product({ ...row, tone, language }, []))
+          libraryRows
+            .get(row)
+            .drafts.push({ market, values: fields.map((k) => result[k]) })
           output.push([
             ...Object.values(row),
             ...fields.map((k) => result[k]),
@@ -473,6 +625,17 @@ $('batch').onclick = async () => {
         }
       }
     }
+    let unsaved = 0
+    if (localLibrary()) {
+      for (const record of libraryRows.values()) {
+        try {
+          await storeProduct(record)
+        } catch {
+          unsaved++
+        }
+      }
+      await refreshLibrary()
+    }
     if (list[0]) await workbook(sheets)
     else await save(sheets[0].rows, 'bambus-listings')
     message(
@@ -481,8 +644,11 @@ $('batch').onclick = async () => {
         failed +
         ' generated · ' +
         failed +
-        ' failed. See Status in the workbook.',
-      !!failed,
+        ' failed. See Status in the workbook.' +
+        (unsaved
+          ? ' ' + unsaved + ' products could not be saved locally.'
+          : ''),
+      !!failed || !!unsaved,
     )
   } catch (err) {
     message(progress, err.message, true)

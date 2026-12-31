@@ -563,3 +563,56 @@ label[hidden] {
   width: 30px;
   height: 30px;
 }
+#library {
+  margin-top: 16px;
+}
+#savedRows button {
+  display: flex;
+  width: 100%;
+  gap: 12px;
+  align-items: center;
+  text-align: left;
+  background: white;
+  border-bottom: 1px solid #e4ebe5;
+  overflow-wrap: anywhere;
+}
+#savedRows button:hover {
+  background: #edf3eb;
+}
+#savedRows img {
+  width: 54px;
+  height: 54px;
+  object-fit: contain;
+}
+#savedImages {
+  display: flex;
+  gap: 12px;
+  overflow: auto;
+}
+#savedImages div {
+  flex: none;
+  width: 130px;
+}
+#savedImages img {
+  width: 100%;
+  height: 108px;
+  object-fit: contain;
+  background: white;
+  border-radius: 8px;
+}
+#savedImages a {
+  color: white;
+  font-size: 14px;
+}
+#savedImages button {
+  padding: 6px;
+  font-size: 14px;
+}
+#saveNote,
+#libraryNote {
+  font-size: 14px;
+  margin: 8px 0;
+}
+#saveListing {
+  margin-top: 12px;
+}

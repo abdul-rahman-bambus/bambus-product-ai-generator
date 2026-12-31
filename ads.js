@@ -277,7 +277,8 @@ async function refreshDesign() {
         (await res.json().catch(() => null))?.error ||
           'Canva export unavailable. Try again later.',
       )
-    const url = URL.createObjectURL(await res.blob())
+    const blob = await res.blob()
+    const url = URL.createObjectURL(blob)
     const image = new Image()
     image.src = url
     try {
@@ -295,6 +296,11 @@ async function refreshDesign() {
     $('canvaVersion').src = $('downloadEdit').href = url
     $('downloadEdit').hidden = $('compareEdit').hidden = false
     showVersion(true)
+    document.dispatchEvent(
+      new CustomEvent('canva-import', {
+        detail: { blob, studio: !$('adSourceLabel').hidden },
+      }),
+    )
     $('syncMessage').textContent =
       'Canva edit · Page 1 imported as PNG. Layout controls and PPTX apply to the original.'
   } catch (err) {

@@ -1,3 +1,4 @@
+import { library } from './library-db.js'
 import { DatabaseSync } from 'node:sqlite'
 import { mkdirSync } from 'node:fs'
 import { dirname } from 'node:path'
@@ -96,12 +97,11 @@ export function marketRouter(file) {
       )
       .run(JSON.stringify(records), revision)
     if (!saved.changes)
-      return res
-        .status(409)
-        .json({
-          error: 'Another browser saved changes. Reload before editing again.',
-        })
+      return res.status(409).json({
+        error: 'Another browser saved changes. Reload before editing again.',
+      })
     res.json({ revision: revision + 1 })
   })
+  router.use('/library', library(db))
   return router
 }
