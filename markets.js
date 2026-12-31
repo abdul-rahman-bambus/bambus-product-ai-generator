@@ -1,113 +1,71 @@
 import write from 'write-excel-file/browser'
-const defaults = [
-  [
-    'Amazon India',
-    'a',
-    '#243345',
-    2000,
-    2000,
-    'Lead with searchable product type and verified attributes. Write up to five distinct benefit bullets and non-repeating search terms.',
-    'Product title|Product description|Key features|Search terms|Summary',
-  ],
-  [
-    'Flipkart',
-    'F',
-    '#2364df',
-    1500,
-    1500,
-    'Use a concise catalog title. Put verified specifications in attribute – value lines in bullets.',
-    'Catalog title|Overview|Specifications|Search keywords|Short description',
-  ],
-  [
-    'Meesho',
-    'm',
-    '#990961',
-    1080,
-    1350,
-    'Use simple everyday language. Prioritize supplied size, material, color and pack details in bullets.',
-    'Product name|Description|Product details|Tags|Short summary',
-  ],
-  [
-    'Shopify',
-    'shopify',
-    '#57832a',
-    2048,
-    2048,
-    'Write brand-led storefront copy with a gentle call to action and product tags.',
-    'Title|Body|Benefits|Tags|SEO description',
-  ],
-  [
-    'WooCommerce',
-    'woocommerce',
-    '#8046ba',
-    1200,
-    1200,
-    'Give a detailed store description, product attributes and a compact short description in meta.',
-    'Name|Description|Attributes|Tags|Short description',
-  ],
-  [
-    'Etsy',
-    'etsy',
-    '#d84d00',
-    2400,
-    1800,
-    'Use natural buyer search phrases, styling ideas and up to 13 short tags. Never assume handmade origin.',
-    'Listing title|Item story|Details|Etsy tags|Search snippet',
-  ],
-  [
-    'Instagram',
-    'instagram',
-    '#cc2876',
-    1080,
-    1350,
-    'Use a short hook, a conversational caption with call to action, and relevant hashtags in keywords.',
-    'Hook|Caption|Talking points|Hashtags|Short caption',
-  ],
-  [
-    'Facebook Marketplace',
-    'facebook',
-    '#1672ec',
-    1200,
-    1200,
-    'Write a short local classified ad. Include condition, price and pickup only when provided.',
-    'Listing title|Classified ad|Item details|Search tags|Preview',
-  ],
-  [
-    'IndiaMART',
-    'IM',
-    '#26458c',
-    1000,
-    1000,
-    'Write a B2B supplier listing. Include technical specifications, MOQ and unit price only if supplied.',
-    'Product name|Supplier description|Technical specifications|Trade terms|Summary',
-  ],
-  [
-    'Own Website',
-    '◎',
-    '#165946',
-    1600,
-    900,
-    'Write an SEO landing page with a brand story based on supplied facts and a clear call to action.',
-    'Page heading|Page copy|Benefits|SEO keywords|Meta description',
-  ],
-].map(([name, mark, color, width, height, guide, columns], id) => ({
-  id,
-  name,
-  mark,
-  color,
-  width,
-  height,
-  guide,
-  columns,
-  format: id === 9 ? 'webp' : 'jpeg',
-  active: true,
-}))
+import { defaults } from './defaults.js'
 const $ = (id) => document.getElementById(id)
 const storage = 'bambus.markets.v1'
-let master = defaults
-try {
-  master = JSON.parse(localStorage.getItem(storage)) || defaults
-} catch {}
+let master = [],
+  revision,
+  browserOnly = false
+async function database(options) {
+  const response = await fetch('/api/markets', {
+    cache: 'no-store',
+    ...options,
+  })
+  const data = await response.json()
+  if (!response.ok) throw Error(data.error || 'Cannot save the master.')
+  return data
+}
+async function persist(records) {
+  if (browserOnly) {
+    localStorage.setItem(storage, JSON.stringify(records))
+    return
+  }
+  const saved = await database({
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ records, revision }),
+  })
+  revision = saved.revision
+  $('databaseStatus').textContent = 'Saved in local SQLite database'
+}
+async function initialize() {
+  const status = $('databaseStatus')
+  let legacy
+  try {
+    legacy = JSON.parse(localStorage.getItem(storage))
+  } catch {}
+  try {
+    const data = await database()
+    browserOnly = data.browserOnly === true
+    if (browserOnly) {
+      master = legacy || defaults
+      status.textContent = 'Cloud preview · Saved in this browser only'
+      $('marketForm').querySelector('button').textContent = 'Save in browser'
+    } else {
+      revision = data.revision
+      master = data.records
+      status.textContent = 'Local SQLite database'
+      if (legacy && revision === 0) {
+        await persist(legacy)
+        master = legacy
+        status.textContent = 'Imported browser records into SQLite'
+      }
+      if (legacy && JSON.stringify(master) === JSON.stringify(legacy)) {
+        try {
+          localStorage.removeItem(storage)
+        } catch {}
+      } else if (legacy) {
+        status.textContent =
+          'SQLite already has edits. Older browser records were retained separately.'
+      }
+    }
+    render()
+  } catch (err) {
+    status.textContent =
+      'Master unavailable. Keep your browser data and reload. ' + err.message
+    return false
+  }
+  return true
+}
 const selected = new Set()
 export function targets() {
   const list = master.filter((m) => m.active && selected.has(m.id))
@@ -116,7 +74,12 @@ export function targets() {
 function summary() {
   $('marketCount').textContent = selected.size
     ? selected.size +
-      ' selected · One request per product per marketplace with AI'
+      ' selected · ' +
+      ($('provider').value === 'ollama' && $('speedMode').value === 'fast'
+        ? 'One shared AI draft per product'
+        : $('provider').value === 'template'
+          ? 'Local template'
+          : 'One request per product per marketplace')
     : 'No selection · General listing'
 }
 function render() {
@@ -148,7 +111,7 @@ function render() {
   $('records').add(new Option('+ Add marketplace', 'new'))
   summary()
 }
-render()
+export const ready = initialize()
 $('allMarkets').onclick = () => {
   for (const m of master) if (m.active) selected.add(m.id)
   render()
@@ -173,6 +136,7 @@ function load() {
   $('marketError').textContent = ''
 }
 $('manageMarkets').onclick = () => {
+  if (!master.length) return
   load()
   $('master').showModal()
 }
@@ -211,7 +175,7 @@ edit.onsubmit = async (e) => {
       0,
       m,
     )
-    localStorage.setItem(storage, JSON.stringify(next))
+    await persist(next)
     master = next
     if (!m.active) selected.delete(m.id)
     render()
@@ -262,3 +226,6 @@ export function workbook(sheets) {
     })),
   ).toFile('bambus-marketplaces.xlsx')
 }
+
+$('speedMode').addEventListener('change', summary)
+$('provider').addEventListener('change', summary)

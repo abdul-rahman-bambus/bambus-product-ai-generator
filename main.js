@@ -1,4 +1,5 @@
-import { targets, picture, workbook } from './markets.js'
+import { fastRun } from './fast.js'
+import { ready, targets, picture, workbook } from './markets.js'
 import './ads.js'
 import { resetPhoto } from './studio.js'
 import { listing } from './listing.js'
@@ -75,6 +76,7 @@ const name = () =>
   ]
 let draftProvider
 function displayProvider() {
+  $('speed').hidden = provider.value !== 'ollama'
   ai = provider.value === 'openai'
   $('mode').textContent = name()
   $('notice').textContent = ai
@@ -97,7 +99,15 @@ function displayProvider() {
 }
 provider.onchange = displayProvider
 displayProvider()
+function fastMode() {
+  return provider.value === 'ollama' && $('speedMode').value === 'fast'
+}
+function chooseRun() {
+  return fastMode() ? fastRun(generate) : forMarket
+}
 async function check() {
+  if (!(await ready))
+    throw Error('Wait for the marketplace master to load or reload the page.')
   if (ai && !(await api('status')).configured)
     throw Error('OpenAI needs a server key. Choose Ollama to generate locally.')
 }
@@ -266,6 +276,21 @@ form.onsubmit = async (e) => {
     if (!data.product && !data.features && !photo)
       throw Error('Enter a product idea, features or a photo.')
     await check()
+    const run = chooseRun()
+    if (fastMode() && photo) {
+      const image = $('thumb')
+      const scale = 896 / Math.max(image.naturalWidth, image.naturalHeight)
+      if (scale < 1) {
+        const canvas = document.createElement('canvas')
+        canvas.width = Math.max(1, Math.round(image.naturalWidth * scale))
+        canvas.height = Math.max(1, Math.round(image.naturalHeight * scale))
+        const ctx = canvas.getContext('2d')
+        ctx.fillStyle = 'white'
+        ctx.fillRect(0, 0, canvas.width, canvas.height)
+        ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
+        data.photo = canvas.toDataURL('image/jpeg', 0.9)
+      }
+    }
     const next = [],
       errors = [],
       list = targets()
@@ -280,7 +305,7 @@ form.onsubmit = async (e) => {
           list.length,
       )
       try {
-        const result = await forMarket(data, market)
+        const result = await run(data, market)
         next.push({ market, values: fields.map((k) => result[k]) })
       } catch (err) {
         errors.push((market ? market.name + ' · ' : '') + err.message)
@@ -404,6 +429,7 @@ $('batch').onclick = async () => {
   busy('Processing workbook…')
   try {
     await check()
+    const run = chooseRun()
     if (provider.value === 'template' && language !== 'English')
       throw Error('Choose Ollama or OpenAI for translations.')
     const sheets = [],
@@ -431,7 +457,7 @@ $('batch').onclick = async () => {
             '…',
         )
         try {
-          const result = await forMarket({ ...row, tone, language }, market)
+          const result = await run({ ...row, tone, language }, market, row)
           output.push([
             ...Object.values(row),
             ...fields.map((k) => result[k]),

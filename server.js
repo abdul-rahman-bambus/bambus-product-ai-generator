@@ -1,3 +1,5 @@
+import { marketRouter } from './market-db.js'
+import { fileURLToPath } from 'node:url'
 import { canvaRouter } from './canva.js'
 import { chat, ollamaListing } from './ollama.js'
 import express from 'express'
@@ -20,6 +22,14 @@ export function createApp(key, request = fetch, sendLocal = chat) {
         secret: process.env.CANVA_CLIENT_SECRET,
       }),
     )
+  if (process.argv.includes('--local')) {
+    app.use(
+      '/api/markets',
+      marketRouter(
+        fileURLToPath(new URL('./.bambus/markets.sqlite', import.meta.url)),
+      ),
+    )
+  } else app.get('/api/markets', (_, res) => res.json({ browserOnly: true }))
   app.use(express.static('dist', { index: 'index.html' }))
   app.get('/api/status', (_, res) =>
     res.set('Cache-Control', 'no-store').json({ configured: Boolean(key) }),

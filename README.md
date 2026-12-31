@@ -74,10 +74,16 @@ Send a new ad after connecting, open the edit link and wait for Canva to save ch
 
 ### Marketplace master
 
-Open **Manage master** to edit a record or select **+ Add marketplace** at the end of the list. You can replace its icon with a logo, deactivate it, and change the five Excel headers, AI writing instructions, dimensions and image format. Records stay in local storage for this browser profile and site address. Clearing site data removes edits. The bundled Shopify, WooCommerce, Instagram, Facebook and Etsy marks come from Simple Icons. Other records use initials or a symbol until you upload a logo.
+Open **Manage master** to edit a record or select **+ Add marketplace** at the end of the list. You can replace its icon with a logo, deactivate it, and change the five Excel headers, AI writing instructions, dimensions and image format. With Node 24 or newer, run `npm run local` to store records and uploaded logos in `.bambus/markets.sqlite` inside this checkout. The cloud preview still uses browser storage. The bundled Shopify, WooCommerce, Instagram, Facebook and Etsy marks come from Simple Icons. Other records use initials or a symbol until you upload a logo.
 
-Choose one or more marketplaces before generating. Leave all unchecked for a general listing. Ollama and OpenAI process one product and marketplace at a time. With OpenAI, 25 rows and 10 selections mean 250 separately billed listing requests. The basic English template does not interpret custom instructions.
+Choose one or more marketplaces before generating. Leave all unchecked for a general listing. Tailored Ollama mode and OpenAI process one product and marketplace at a time. With OpenAI, 25 rows and 10 selections mean 250 separately billed listing requests. The basic English template does not interpret custom instructions.
 
 Switch drafts to review and edit. Export Excel includes all successful drafts in separate worksheets. Bulk listings use the same selection and include a status per row. Review the sheets against your seller portal's current category template before uploading.
 
 Download an image for the displayed draft from its reference photo or generated image. For background changes, open Photo studio and pick a selected marketplace size there. Each download fits the full image inside the chosen dimensions with white padding. Sizes are editable starting points. Check current requirements before publishing.
+
+### Local migration and faster drafts
+
+First open http://127.0.0.1:5190 in the browser profile where you saved your master. Wait for the SQLite status and check the names and logos before clearing site data. Bambus migrates the previous browser master automatically while SQLite has no edits. It removes the old browser copy after successful transfer. A different older master in another browser stays there if the database already has edits. Reload to see changes made in another browser. A stale save is rejected. Stop the app and copy `.bambus/markets.sqlite` somewhere safe before moving or deleting the checkout. Git ignores this file.
+
+Choose **Fast** under Ollama generation to request a concise draft once per product, including in Excel batches. Large reference photos are reduced to 896 px on the longest edge for this request only. Drafts share text with local formatting such as Instagram hashtags. Use **Tailored** for custom per-marketplace instructions. Ollama is asked to keep the model in memory for 15 minutes between requests.

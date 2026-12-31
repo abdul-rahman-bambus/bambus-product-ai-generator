@@ -25,8 +25,19 @@
           <option value="openai">OpenAI · Paid API</option>
         </select>
       </label>
+      <label id="speed"
+        >Ollama generation<select id="speedMode">
+          <option value="full">
+            Tailored · Run each marketplace’s instructions
+          </option>
+          <option value="fast">
+            Fast · One concise draft per product, shared across marketplaces
+          </option>
+        </select></label
+      >
       <div id="markets">
         <h2>Marketplaces <button id="manageMarkets">Manage master</button></h2>
+        <div id="databaseStatus" role="status">Loading marketplace master…</div>
         <div id="channels"></div>
         <button id="allMarkets">Select all</button>
         <button id="noneMarkets">Clear selection</button>
@@ -88,7 +99,7 @@
             selection</label
           >
           <div role="alert" id="marketError"></div>
-          <button>Save on this browser</button>
+          <button>Save to database</button>
         </form>
       </dialog>
       <details>
