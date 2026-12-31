@@ -7,7 +7,7 @@ const origin = 'http://127.0.0.1:5190'
 const callback = origin + '/api/canva/callback'
 const api = 'https://api.canva.com/rest/v1'
 const random = () => randomBytes(48).toString('base64url')
-const scope = 'design:content:write design:meta:read'
+const scope = 'design:content:write design:content:read design:meta:read'
 
 export function canvaRouter({ id, secret, request = fetch, pause = delay }) {
   const router = express.Router()
@@ -28,7 +28,11 @@ export function canvaRouter({ id, secret, request = fetch, pause = delay }) {
     next()
   })
   router.get('/status', (req, res) =>
-    res.json({ configured, connected: !!req.canva?.token, redirectUri: callback }),
+    res.json({
+      configured,
+      connected: !!req.canva?.token,
+      redirectUri: callback,
+    }),
   )
   router.post('/disconnect', (req, res) => {
     sessions.delete(req.sid)
@@ -57,14 +61,36 @@ export function canvaRouter({ id, secret, request = fetch, pause = delay }) {
     })
     res.redirect(303, 'https://www.canva.com/api/oauth/authorize?' + query)
   })
-  // Editor returns are navigation only. Discard all parameters and keep OAuth intact.
-  router.get('/return', (_, res) => res.redirect(303, '/'))
+  // The return payload is only a routing hint. It never authorizes an export,
+  // provides a download destination, or changes the OAuth session.
+  function editorReturn(req, res) {
+    let claims = {}
+    try {
+      const part = req.query.correlation_jwt.split('.')[1]
+      claims = JSON.parse(Buffer.from(part, 'base64url').toString()) || {}
+    } catch {
+      /* unmatched returns offer manual refresh */
+    }
+    const designId = claims.design_id || claims.designId || claims.design?.id
+    const state =
+      claims.correlation_state ||
+      claims.correlationState ||
+      req.query.correlation_state
+    const match = Array.from(req.canva?.drafts || []).find(
+      ([k, id]) =>
+        (state ? k === state : id === designId) &&
+        (!designId || id === designId),
+    )
+    res.redirect(303, '/canva-return.html' + (match ? '#' + match[0] : ''))
+  }
+  router.get('/return', editorReturn)
   router.get('/callback', async (req, res) => {
     // Older installations used the OAuth URL for both flows.
     if (
       typeof req.query.correlation_jwt === 'string' &&
-      !['code', 'state', 'error'].some(key => Object.hasOwn(req.query, key))
-    ) return res.redirect(303, '/')
+      !['code', 'state', 'error'].some((key) => Object.hasOwn(req.query, key))
+    )
+      return editorReturn(req, res)
     const { state, code } = req.query
     if (!state || state !== req.canva?.state)
       return res
@@ -96,6 +122,7 @@ export function canvaRouter({ id, secret, request = fetch, pause = delay }) {
       if (!access_token || !(expires_in > 0)) throw Error()
       sessions.set(req.sid, {
         token: access_token,
+        drafts: new Map(),
         expires: Date.now() + expires_in * 1000,
       })
       res.send('Canva connected. Close this tab and return to Bambus.')
@@ -107,6 +134,88 @@ export function canvaRouter({ id, secret, request = fetch, pause = delay }) {
         )
     }
   })
+  async function call(req, path, options = {}) {
+    const response = await request(api + path, {
+      ...options,
+      redirect: 'error',
+      signal: AbortSignal.timeout(30000),
+      headers: {
+        ...options.headers,
+        Authorization: 'Bearer ' + req.canva.token,
+      },
+    })
+    if (response.status === 401) sessions.delete(req.sid)
+    if (!response.ok) throw Error(String(response.status))
+    return (await response.json()).job
+  }
+  router.post(
+    '/export/:draft',
+    rateLimit({ limit: 12, windowMs: 60000 }),
+    async (req, res) => {
+      const design_id = req.canva?.drafts?.get(req.params.draft)
+      if (!design_id)
+        return res
+          .status(401)
+          .json({
+            error: 'This Canva link expired. Reconnect and send the ad again.',
+          })
+      try {
+        let job = await call(req, '/exports', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            design_id,
+            format: { type: 'png', pages: [1] },
+          }),
+        })
+        for (
+          let i = 0;
+          job?.status === 'in_progress' && job.id && i < 30;
+          i++
+        ) {
+          await pause(2000)
+          job = await call(req, '/exports/' + encodeURIComponent(job.id))
+        }
+        if (job?.status !== 'success' || !job.urls?.[0]) throw Error()
+        const url = new URL(job.urls[0])
+        if (
+          url.protocol !== 'https:' ||
+          !url.hostname.endsWith('.canva.com') ||
+          url.port ||
+          url.username ||
+          url.password
+        )
+          throw Error()
+        // The download URL is already signed. Never pass the OAuth token to it.
+        const image = await request(url.href, {
+          redirect: 'error',
+          signal: AbortSignal.timeout(30000),
+        })
+        if (!image.ok) throw Error()
+        const chunks = []
+        let size = 0
+        for await (const chunk of image.body) {
+          size += chunk.length
+          if (size > 32 * 1024 * 1024) throw Error()
+          chunks.push(chunk)
+        }
+        const png = Buffer.concat(chunks)
+        if (png.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a')
+          throw Error()
+        res.type('png').send(png)
+      } catch (err) {
+        res.status(502).json({
+          error:
+            {
+              401: 'Canva session expired. Reconnect to Canva.',
+              403: 'Enable design:content:read in Canva, then reconnect.',
+              429: 'Canva rate limit reached. Try refreshing later.',
+            }[err.message] ||
+            'Could not import the PNG. Check Canva saved your edits and try Refresh from Canva.',
+        })
+      }
+    },
+  )
   router.post(
     '/import',
     rateLimit({ limit: 10, windowMs: 60000 }),
@@ -121,22 +230,8 @@ export function canvaRouter({ id, secret, request = fetch, pause = delay }) {
         !req.body.subarray(0, 4).equals(Buffer.from([80, 75, 3, 4]))
       )
         return res.status(400).json({ error: 'Invalid presentation.' })
-      async function call(path, options = {}) {
-        const response = await request(api + path, {
-          ...options,
-          redirect: 'error',
-          signal: AbortSignal.timeout(30000),
-          headers: {
-            ...options.headers,
-            Authorization: 'Bearer ' + req.canva.token,
-          },
-        })
-        if (response.status === 401) sessions.delete(req.sid)
-        if (!response.ok) throw Error(String(response.status))
-        return (await response.json()).job
-      }
       try {
-        let job = await call('/imports', {
+        let job = await call(req, '/imports', {
           method: 'POST',
           body: req.body,
           headers: {
@@ -152,15 +247,12 @@ export function canvaRouter({ id, secret, request = fetch, pause = delay }) {
           i++
         ) {
           await pause(2000)
-          job = await call('/imports/' + encodeURIComponent(job.id))
+          job = await call(req, '/imports/' + encodeURIComponent(job.id))
         }
         if (job?.status === 'in_progress')
-          return res
-            .status(504)
-            .json({
-              error:
-                'Still importing. Check Canva Projects before trying again.',
-            })
+          return res.status(504).json({
+            error: 'Still importing. Check Canva Projects before trying again.',
+          })
         if (job?.status !== 'success') throw Error()
         const edit = job.result?.designs?.[0]?.urls?.edit_url
         if (!edit)
@@ -174,19 +266,24 @@ export function canvaRouter({ id, secret, request = fetch, pause = delay }) {
           !['www.canva.com', 'canva.com'].includes(url.hostname)
         )
           throw Error()
-        res.json({ url: url.href })
+        const designId =
+          job.result.designs[0].id ||
+          url.pathname.match(/^\/design\/([\w-]+)/)?.[1]
+        if (!designId) return res.json({ url: url.href })
+        const draft = random()
+        req.canva.drafts.set(draft, designId)
+        url.searchParams.set('correlation_state', draft)
+        res.json({ url: url.href, draft })
       } catch (err) {
-        res
-          .status(502)
-          .json({
-            error:
-              {
-                401: 'Session expired. Connect Canva again.',
-                403: 'Check Canva integration permissions.',
-                429: 'Canva rate limit reached. Wait before retrying.',
-              }[err.message] ||
-              'Canva import failed. Check Projects or import the PPTX manually.',
-          })
+        res.status(502).json({
+          error:
+            {
+              401: 'Session expired. Connect Canva again.',
+              403: 'Check Canva integration permissions.',
+              429: 'Canva rate limit reached. Wait before retrying.',
+            }[err.message] ||
+            'Canva import failed. Check Projects or import the PPTX manually.',
+        })
       }
     },
   )

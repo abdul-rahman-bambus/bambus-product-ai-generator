@@ -259,6 +259,7 @@ Compact ceramic base</textarea>
       </div>
       <div class="workspace">
         <div class="stage">
+          <img id="canvaVersion" hidden alt="Edited Canva ad, page 1" />
           <canvas id="adPreview" aria-label="Ad layout preview"></canvas>
           <small>Layout preview · Text and photo stay editable in Canva.</small>
         </div>
@@ -317,6 +318,14 @@ Compact ceramic base</textarea>
           <a id="openAd" hidden target="_blank" rel="noopener noreferrer"
             >Edit design in Canva ↗</a
           >
+          <div id="canvaSync" hidden>
+            <div id="syncMessage" role="status"></div>
+            <a id="downloadEdit" hidden download="bambus-canva.png"
+              >Download Canva PNG</a
+            >
+            <button id="compareEdit" hidden>View Bambus layout</button>
+            <button id="refreshEdit">Refresh from Canva</button>
+          </div>
           <div id="adMessage" role="status"></div>
         </div>
       </div>

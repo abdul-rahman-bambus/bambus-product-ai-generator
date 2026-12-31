@@ -112,7 +112,8 @@ async function status() {
       )
     else if (!connected)
       report(
-        'In Canva’s OAuth settings, register this redirect URI for the same client ID. Return navigation is separate. ' + redirectUri,
+        'In Canva’s OAuth settings, register this redirect URI for the same client ID. Return navigation is separate. ' +
+          redirectUri,
       )
   } catch {
     report(
@@ -152,6 +153,7 @@ $('generatedAd').onclick = async () => {
   open(img, $('title').value)
 }
 dialog.oninput = () => {
+  showVersion(false)
   $('openAd').hidden = true
   render()
 }
@@ -160,11 +162,13 @@ dialog.oncancel = (e) => {
 }
 $('closeAd').onclick = () => dialog.close()
 dialog.onclose = () => {
+  unlinkDesign()
   picture = null
   $('adSource').oninput = null
 }
 window.addEventListener('focus', status)
 $('forgetCanva').onclick = async () => {
+  unlinkDesign()
   await fetch('/api/canva/disconnect', { method: 'POST' })
   $('openAd').hidden = true
   status()
@@ -203,6 +207,7 @@ async function output(send) {
       }
       throw Error(result.error)
     }
+    linkDesign(result.draft)
     $('openAd').href = result.url
     $('openAd').textContent = result.projects
       ? 'Find your ad in Canva Projects ↗'
@@ -218,3 +223,88 @@ async function output(send) {
 }
 $('pptx').onclick = () => output(false)
 $('sendCanva').onclick = () => output(true)
+
+let linked
+function unlinkDesign() {
+  linked?.channel?.close()
+  linked?.controller?.abort()
+  if (linked?.url) URL.revokeObjectURL(linked.url)
+  linked = null
+  $('canvaVersion').hidden = true
+  $('adPreview').hidden = false
+  $('canvaSync').hidden = true
+  $('downloadEdit').hidden = $('compareEdit').hidden = true
+  $('syncMessage').textContent = ''
+  $('refreshEdit').disabled = false
+}
+function linkDesign(key) {
+  unlinkDesign()
+  if (!key) return
+  $('canvaSync').hidden = false
+  $('syncMessage').textContent =
+    'Keep this tab open. Return from Canva to load page 1 here.'
+  linked = { key }
+  if (!window.BroadcastChannel) return
+  const channel = new BroadcastChannel('bambus-canva-' + key)
+  linked.channel = channel
+  channel.onmessage = (event) => {
+    if (event.data !== 'return' || linked?.key !== key) return
+    channel.postMessage('received')
+    window.focus()
+    refreshDesign()
+  }
+}
+function showVersion(edited) {
+  $('canvaVersion').hidden = !edited
+  $('adPreview').hidden = edited
+  $('compareEdit').textContent = edited
+    ? 'View Bambus layout'
+    : 'View Canva edit'
+}
+async function refreshDesign() {
+  if (!linked || linked.controller) return
+  const current = linked
+  current.controller = new AbortController()
+  $('refreshEdit').disabled = true
+  $('syncMessage').textContent = 'Importing your Canva edit…'
+  try {
+    const res = await fetch('/api/canva/export/' + current.key, {
+      method: 'POST',
+      signal: current.controller.signal,
+    })
+    if (!res.ok)
+      throw Error(
+        (await res.json().catch(() => null))?.error ||
+          'Canva export unavailable. Try again later.',
+      )
+    const url = URL.createObjectURL(await res.blob())
+    const image = new Image()
+    image.src = url
+    try {
+      await image.decode()
+    } catch {
+      URL.revokeObjectURL(url)
+      throw Error('Canva returned an unreadable image.')
+    }
+    if (linked !== current) {
+      URL.revokeObjectURL(url)
+      return
+    }
+    if (current.url) URL.revokeObjectURL(current.url)
+    current.url = url
+    $('canvaVersion').src = $('downloadEdit').href = url
+    $('downloadEdit').hidden = $('compareEdit').hidden = false
+    showVersion(true)
+    $('syncMessage').textContent =
+      'Canva edit · Page 1 imported as PNG. Layout controls and PPTX apply to the original.'
+  } catch (err) {
+    if (linked === current) $('syncMessage').textContent = err.message
+  } finally {
+    if (linked === current) {
+      current.controller = null
+      $('refreshEdit').disabled = false
+    }
+  }
+}
+$('refreshEdit').onclick = refreshDesign
+$('compareEdit').onclick = () => showVersion($('canvaVersion').hidden)

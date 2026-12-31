@@ -22,7 +22,26 @@ test('Canva local authorization, callback replay protection and design import', 
       )
       return Response.json({ access_token: 'mock', expires_in: 3600 })
     }
+    if (path === 'https://export-download.canva.com/test') {
+      assert.equal(options.headers, undefined)
+      return new Response(Buffer.from('89504e470d0a1a0a', 'hex'))
+    }
     assert.equal(options.headers.Authorization, 'Bearer mock')
+    if (path.endsWith('/exports')) {
+      assert.deepEqual(JSON.parse(options.body), {
+        design_id: 'sample',
+        format: { type: 'png', pages: [1] },
+      })
+      return Response.json({ job: { id: 'download', status: 'in_progress' } })
+    }
+    if (path.endsWith('/exports/download'))
+      return Response.json({
+        job: {
+          status: 'success',
+          urls: ['https://export-download.canva.com/test'],
+        },
+      })
+
     if (path.endsWith('/imports')) {
       uploads++
       assert.ok(options.headers['Import-Metadata'])
@@ -79,9 +98,11 @@ test('Canva local authorization, callback replay protection and design import', 
   assert.equal((await call('connect', 'POST', 'https://example.com')).code, 403)
   assert.equal((await call('import', 'POST')).code, 401)
   for (const path of ['return', 'callback']) {
-    const result = await call(path + '?correlation_jwt=ignored&next=https://example.com')
+    const result = await call(
+      path + '?correlation_jwt=ignored&next=https://example.com',
+    )
     assert.equal(result.code, 303)
-    assert.equal(result.headers.location, '/')
+    assert.equal(result.headers.location, '/canva-return.html')
     assert.equal(JSON.parse((await call('status')).data).connected, false)
   }
   const auth = await call('connect', 'POST')
@@ -96,10 +117,36 @@ test('Canva local authorization, callback replay protection and design import', 
   assert.equal((await call(callback)).code, 400)
   assert.equal((await call('callback?correlation_jwt=test&code=bad')).code, 400)
   for (const path of ['return', 'callback']) {
-    assert.equal((await call(path + '?correlation_jwt=ignored')).headers.location, '/')
+    assert.equal(
+      (await call(path + '?correlation_jwt=ignored')).headers.location,
+      '/canva-return.html',
+    )
     assert.equal(JSON.parse((await call('status')).data).connected, true)
   }
-  assert.equal(JSON.parse((await call('import', 'POST')).data).url, url)
+  assert.ok(params.get('scope').includes('design:content:read'))
+  const imported = JSON.parse((await call('import', 'POST')).data)
+  assert.equal(
+    new URL(imported.url).searchParams.get('correlation_state'),
+    imported.draft,
+  )
+  const returned = async (claims) =>
+    call(
+      'return?correlation_jwt=x.' +
+        Buffer.from(JSON.stringify(claims)).toString('base64url') +
+        '.x',
+    )
+  assert.equal(
+    (await returned({ design_id: 'other' })).headers.location,
+    '/canva-return.html',
+  )
+  assert.equal(
+    (await returned({ design_id: 'sample' })).headers.location,
+    '/canva-return.html#' + imported.draft,
+  )
+  assert.equal((await call('export/unknown', 'POST')).code, 401)
+  const png = await call('export/' + imported.draft, 'POST')
+  assert.equal(png.headers['content-type'], 'image/png')
+
   assert.equal(uploads, 1)
   await call('disconnect', 'POST')
   assert.equal((await call('import', 'POST')).code, 401)

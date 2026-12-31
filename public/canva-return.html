@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Returning to Bambus</title>
+  <style>
+    body {
+      font: 18px/1.5 system-ui;
+      color: #173e34;
+      background: #f4f7f3;
+      margin: 15vh auto;
+      max-width: 32rem;
+      padding: 20px;
+    }
+    a {
+      color: inherit;
+    }
+  </style>
+  <h1>Bambus Product Studio</h1>
+  <p id="message">Looking for the original ad editor…</p>
+  <script>
+    const key = location.hash.slice(1)
+    history.replaceState(null, '', location.pathname)
+    const message = document.querySelector('#message')
+    const timeout = setTimeout(() => {
+      message.textContent =
+        'Switch to the original Bambus tab and choose Refresh from Canva. If it was closed, your design is still in Canva Projects.'
+    }, 5000)
+    if (key) {
+      const channel = new BroadcastChannel('bambus-canva-' + key)
+      channel.onmessage = (event) => {
+        if (event.data !== 'received') return
+        clearTimeout(timeout)
+        message.textContent =
+          'Bambus is importing your design. Switch to the original Bambus tab if this window stays open.'
+        channel.close()
+        window.close()
+      }
+      channel.postMessage('return')
+    }
+  </script>
+</html>

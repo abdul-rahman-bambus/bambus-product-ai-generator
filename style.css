@@ -431,3 +431,33 @@ button:disabled {
 .adControls p a {
   color: #164635;
 }
+#canvaVersion[hidden],
+#adPreview[hidden] {
+  display: none;
+}
+#canvaVersion {
+  max-height: 60vh;
+  object-fit: contain;
+  border-radius: 0;
+}
+#canvaSync {
+  font-size: 14px;
+  background: #f0eff9;
+  border-radius: 12px;
+  padding: 12px;
+  margin-top: 10px;
+}
+#canvaSync button {
+  margin-top: 6px;
+  padding: 9px;
+  font-size: 14px;
+}
+#downloadEdit {
+  color: #47358e;
+  font-weight: bold;
+}
+@media (max-width: 740px) {
+  #canvaVersion {
+    max-height: 33vh;
+  }
+}
