@@ -1,6 +1,7 @@
 import { localLibrary } from './markets.js'
 import {
   setupLibrary,
+  selectionCount,
   refreshLibrary,
   storeProduct,
   source,
@@ -44,6 +45,7 @@ function busy(label) {
     .forEach((el) => (el.disabled = !!label))
   $('batch').disabled = !!label || !rows.length
   $('copy').disabled = !!label || $('results').hidden
+  if (!label) selectionCount()
   $('generate').textContent =
     label || (count ? '✦  Generate another listing' : '✦  Generate listing')
 }

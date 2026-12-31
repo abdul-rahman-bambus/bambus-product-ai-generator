@@ -14,263 +14,290 @@
         <small id="mode">Ollama</small>
       </div>
     </header>
-    <main>
-      <h1>Product studio</h1>
-      <details id="library" hidden>
-        <summary>Product library · Saved on this computer</summary>
-        <input
-          type="search"
-          id="searchLibrary"
-          placeholder="Search saved titles"
-          aria-label="Search saved titles"
-        />
-        <div id="savedRows"></div>
-        <button id="older">Next page</button>
-        <button id="newer">Previous page</button>
-        <div role="status" id="libraryNote"></div>
-      </details>
-      <p>Create product listings, search keywords and studio images.</p>
-      <label
-        >Listing provider
-        <select id="provider" autocomplete="off">
-          <option value="ollama">Ollama · Local vision (Gemma 3 4B)</option>
-          <option value="template">English template · Text only</option>
-          <option value="openai">OpenAI · Paid API</option>
-        </select>
-      </label>
-      <label id="speed"
-        >Ollama generation<select id="speedMode">
-          <option value="full">
-            Tailored · Run each marketplace’s instructions
-          </option>
-          <option value="fast">
-            Fast · One concise draft per product, shared across marketplaces
-          </option>
-        </select></label
-      >
-      <div id="markets">
-        <h2>Marketplaces <button id="manageMarkets">Manage master</button></h2>
-        <div id="databaseStatus" role="status">Loading marketplace master…</div>
-        <div id="channels"></div>
-        <button id="allMarkets">Select all</button>
-        <button id="noneMarkets">Clear selection</button>
-        <small id="marketCount"></small>
-      </div>
-      <dialog id="master">
-        <h2>
-          Marketplace master
-          <button id="exitMaster" aria-label="Close">×</button>
-        </h2>
-        <label
-          >Choose a record or add a marketplace<select id="records"></select
-        ></label>
-        <form id="marketForm">
-          <label>Name<input name="name" required maxlength="26" /></label>
-          <label
-            >Replace logo<input
-              type="file"
-              name="logo"
-              accept="image/png,image/jpeg,image/webp"
-          /></label>
-          <label
-            >Listing instructions<textarea
-              name="guide"
-              required
-              maxlength="500"
-            ></textarea>
-          </label>
-          <label
-            >Excel headers · title | description | highlights | keywords |
-            summary<input name="columns" required maxlength="250"
-          /></label>
-          <div class="pair">
-            <label
-              >Width (px)<input
-                type="number"
-                name="width"
-                min="256"
-                max="4096"
-                required /></label
-            ><label
-              >Height (px)<input
-                type="number"
-                name="height"
-                min="256"
-                max="4096"
-                required
-            /></label>
+    <div class="workspace">
+      <nav aria-label="Workspace">
+        <a href="#studioHome">Product Studio</a>
+        <button id="libraryMenu" hidden>Product Library</button>
+        <button id="manageMarkets" aria-haspopup="dialog">
+          Marketplace Master
+        </button>
+      </nav>
+      <main id="studioHome">
+        <h1>Product studio</h1>
+        <details id="library" hidden>
+          <summary>Product library · Saved on this computer</summary>
+          <input
+            type="search"
+            id="searchLibrary"
+            placeholder="Search saved titles"
+            aria-label="Search saved titles"
+          />
+          <div class="selection">
+            <button id="selectPage">Select page</button>
+            <button id="clearSelection">Clear selection</button>
+            <button id="exportSelected" disabled>
+              Export Excel with images (0)
+            </button>
           </div>
-          <label
-            >Image format<select name="format">
-              <option value="jpeg">JPEG</option>
-              <option value="png">PNG</option>
-              <option value="webp">WebP</option>
-            </select></label
-          >
-          <label
-            ><input type="checkbox" name="active" /> Available for
-            selection</label
-          >
-          <div role="alert" id="marketError"></div>
-          <button>Save to database</button>
-        </form>
-      </dialog>
-      <details>
-        <summary>Bulk listings · Excel</summary>
-        <p>
-          Import up to 25 products using the template. Each row uses the
-          selected tone and language. Review the row count before starting.
-        </p>
-        <button id="template">Download template</button>
-        <input
-          type="file"
-          id="excel"
-          accept=".xlsx"
-          aria-label="Excel workbook"
-        />
-        <button id="batch" disabled>Generate workbook</button>
-        <div id="progress" role="status"></div>
-      </details>
-      <section>
-        <form>
+          <div id="exportNote" role="status">
+            One sheet per marketplace using saved listings and image previews.
+          </div>
+          <div id="savedRows"></div>
+          <button id="older">Next page</button>
+          <button id="newer">Previous page</button>
+          <div role="status" id="libraryNote"></div>
+        </details>
+        <p>Create product listings, search keywords and studio images.</p>
+        <label
+          >Listing provider
+          <select id="provider" autocomplete="off">
+            <option value="ollama">Ollama · Local vision (Gemma 3 4B)</option>
+            <option value="template">English template · Text only</option>
+            <option value="openai">OpenAI · Paid API</option>
+          </select>
+        </label>
+        <label id="speed"
+          >Ollama generation<select id="speedMode">
+            <option value="full">
+              Tailored · Run each marketplace’s instructions
+            </option>
+            <option value="fast">
+              Fast · One concise draft per product, shared across marketplaces
+            </option>
+          </select></label
+        >
+        <div id="markets">
+          <h2>Marketplaces</h2>
+          <div id="databaseStatus" role="status">
+            Loading marketplace master…
+          </div>
+          <div id="channels"></div>
+          <button id="allMarkets">Select all</button>
+          <button id="noneMarkets">Clear selection</button>
+          <small id="marketCount"></small>
+        </div>
+        <dialog id="master">
           <h2>
-            Product details <button type="button" id="clear">Clear</button>
+            Marketplace master
+            <button id="exitMaster" aria-label="Close">×</button>
           </h2>
           <label
-            >Product name or idea<input
-              name="product"
-              maxlength="100"
-              placeholder="e.g. Ceramic lamp"
-              value="Forma Table Lamp"
-          /></label>
-          <label
-            >Key features<textarea
-              name="features"
-              maxlength="1200"
-              rows="3"
-              placeholder="One feature per line"
+            >Choose a record or add a marketplace<select id="records"></select
+          ></label>
+          <form id="marketForm">
+            <label>Name<input name="name" required maxlength="26" /></label>
+            <label
+              >Replace logo<input
+                type="file"
+                name="logo"
+                accept="image/png,image/jpeg,image/webp"
+            /></label>
+            <label
+              >Listing instructions<textarea
+                name="guide"
+                required
+                maxlength="500"
+              ></textarea>
+            </label>
+            <label
+              >Excel headers · title | description | highlights | keywords |
+              summary<input name="columns" required maxlength="250"
+            /></label>
+            <div class="pair">
+              <label
+                >Width (px)<input
+                  type="number"
+                  name="width"
+                  min="256"
+                  max="4096"
+                  required /></label
+              ><label
+                >Height (px)<input
+                  type="number"
+                  name="height"
+                  min="256"
+                  max="4096"
+                  required
+              /></label>
+            </div>
+            <label
+              >Image format<select name="format">
+                <option value="jpeg">JPEG</option>
+                <option value="png">PNG</option>
+                <option value="webp">WebP</option>
+              </select></label
             >
+            <label
+              ><input type="checkbox" name="active" /> Available for
+              selection</label
+            >
+            <div role="alert" id="marketError"></div>
+            <button>Save to database</button>
+          </form>
+        </dialog>
+        <details>
+          <summary>Bulk listings · Excel</summary>
+          <p>
+            Import up to 25 products using the template. Each row uses the
+            selected tone and language. Review the row count before starting.
+          </p>
+          <button id="template">Download template</button>
+          <input
+            type="file"
+            id="excel"
+            accept=".xlsx"
+            aria-label="Excel workbook"
+          />
+          <button id="batch" disabled>Generate workbook</button>
+          <div id="progress" role="status"></div>
+        </details>
+        <section>
+          <form>
+            <h2>
+              Product details <button type="button" id="clear">Clear</button>
+            </h2>
+            <label
+              >Product name or idea<input
+                name="product"
+                maxlength="100"
+                placeholder="e.g. Ceramic lamp"
+                value="Forma Table Lamp"
+            /></label>
+            <label
+              >Key features<textarea
+                name="features"
+                maxlength="1200"
+                rows="3"
+                placeholder="One feature per line"
+              >
 Brushed brass finish
 Dimmable warm light
 Compact ceramic base</textarea>
-          </label>
-          <label
-            >Target audience<input
-              name="audience"
-              maxlength="120"
-              value="design lovers"
-          /></label>
-          <div class="pair">
-            <label
-              >Tone<select name="tone">
-                <option>Friendly</option>
-                <option>Minimal</option>
-                <option>Bold</option>
-              </select></label
-            >
-            <label
-              >Language<select name="language">
-                <option>English</option>
-                <option>Arabic</option>
-                <option>Hindi</option>
-                <option>Malayalam</option>
-                <option>French</option>
-                <option>Spanish</option>
-                <option>German</option>
-              </select></label
-            >
-          </div>
-          <label
-            >Reference photo · optional<input
-              type="file"
-              id="photo"
-              accept="image/png,image/jpeg,image/webp"
-          /></label>
-          <div id="reference" hidden>
-            <button type="button" id="editPhoto">
-              Remove background &amp; edit photo
-            </button>
-            <img alt="Reference photo" id="thumb" /><button
-              type="button"
-              id="remove"
-            >
-              Remove photo
-            </button>
-          </div>
-          <button id="generate">✦ &nbsp; Generate listing</button>
-          <div id="notice" role="status"></div>
-        </form>
-        <article>
-          <h2>Listing preview <button id="copy" disabled>Copy all</button></h2>
-          <footer role="status">Ready for your first draft</footer>
-          <div id="empty">
-            <svg
-              width="100"
-              height="100"
-              viewBox="0 0 100 100"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              aria-hidden="true"
-            >
-              <path
-                d="M15 32 50 14 85 32 50 50Z M15 32V70L50 88V50 M85 32V55 M33 23L67 41"
-              />
-              <path
-                fill="currentColor"
-                d="M76 57Q78 72 92 74Q78 76 76 91Q74 76 60 74Q74 72 76 57"
-              />
-            </svg>
-            <h2>Your listing will appear here</h2>
-            Try the sample lamp or enter your own product.
-          </div>
-          <div id="savedPanel" hidden>
-            <div id="savedImages"></div>
-            <button id="saveListing">Save changes</button>
-            <div role="status" id="saveNote"></div>
-          </div>
-          <div id="results" hidden>
-            <label id="draftLabel"
-              >Marketplace draft<select id="draft"></select
-            ></label>
-            <button id="marketPicture" hidden></button>
-            <label>Product title<input id="title" dir="auto" /></label>
-            <label
-              >Description<textarea
-                id="description"
-                rows="4"
-                dir="auto"
-              ></textarea>
             </label>
             <label
-              >Highlights<textarea id="bullets" rows="3" dir="auto"></textarea>
-            </label>
-            <label
-              >SEO keywords<textarea
-                id="keywords"
-                rows="2"
-                dir="auto"
-              ></textarea>
-            </label>
-            <label
-              >Meta description<textarea
-                id="meta"
-                rows="2"
-                dir="auto"
-              ></textarea>
-            </label>
+              >Target audience<input
+                name="audience"
+                maxlength="120"
+                value="design lovers"
+            /></label>
             <div class="pair">
-              <button id="export">Export Excel</button
-              ><button id="image">Create image</button>
+              <label
+                >Tone<select name="tone">
+                  <option>Friendly</option>
+                  <option>Minimal</option>
+                  <option>Bold</option>
+                </select></label
+              >
+              <label
+                >Language<select name="language">
+                  <option>English</option>
+                  <option>Arabic</option>
+                  <option>Hindi</option>
+                  <option>Malayalam</option>
+                  <option>French</option>
+                  <option>Spanish</option>
+                  <option>German</option>
+                </select></label
+              >
             </div>
-            <div id="imageStatus" role="status"></div>
-            <a id="download" download="bambus.png" hidden
-              ><img alt="Generated product image" />Download PNG</a
-            ><button id="generatedAd" hidden>Create Canva ad</button>
-          </div>
-        </article>
-      </section>
-    </main>
+            <label
+              >Reference photo · optional<input
+                type="file"
+                id="photo"
+                accept="image/png,image/jpeg,image/webp"
+            /></label>
+            <div id="reference" hidden>
+              <button type="button" id="editPhoto">
+                Remove background &amp; edit photo
+              </button>
+              <img alt="Reference photo" id="thumb" /><button
+                type="button"
+                id="remove"
+              >
+                Remove photo
+              </button>
+            </div>
+            <button id="generate">✦ &nbsp; Generate listing</button>
+            <div id="notice" role="status"></div>
+          </form>
+          <article>
+            <h2>
+              Listing preview <button id="copy" disabled>Copy all</button>
+            </h2>
+            <footer role="status">Ready for your first draft</footer>
+            <div id="empty">
+              <svg
+                width="100"
+                height="100"
+                viewBox="0 0 100 100"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+              >
+                <path
+                  d="M15 32 50 14 85 32 50 50Z M15 32V70L50 88V50 M85 32V55 M33 23L67 41"
+                />
+                <path
+                  fill="currentColor"
+                  d="M76 57Q78 72 92 74Q78 76 76 91Q74 76 60 74Q74 72 76 57"
+                />
+              </svg>
+              <h2>Your listing will appear here</h2>
+              Try the sample lamp or enter your own product.
+            </div>
+            <div id="savedPanel" hidden>
+              <div id="savedImages"></div>
+              <button id="saveListing">Save changes</button>
+              <div role="status" id="saveNote"></div>
+            </div>
+            <div id="results" hidden>
+              <label id="draftLabel"
+                >Marketplace draft<select id="draft"></select
+              ></label>
+              <button id="marketPicture" hidden></button>
+              <label>Product title<input id="title" dir="auto" /></label>
+              <label
+                >Description<textarea
+                  id="description"
+                  rows="4"
+                  dir="auto"
+                ></textarea>
+              </label>
+              <label
+                >Highlights<textarea
+                  id="bullets"
+                  rows="3"
+                  dir="auto"
+                ></textarea>
+              </label>
+              <label
+                >SEO keywords<textarea
+                  id="keywords"
+                  rows="2"
+                  dir="auto"
+                ></textarea>
+              </label>
+              <label
+                >Meta description<textarea
+                  id="meta"
+                  rows="2"
+                  dir="auto"
+                ></textarea>
+              </label>
+              <div class="pair">
+                <button id="export">Export Excel</button
+                ><button id="image">Create image</button>
+              </div>
+              <div id="imageStatus" role="status"></div>
+              <a id="download" download="bambus.png" hidden
+                ><img alt="Generated product image" />Download PNG</a
+              ><button id="generatedAd" hidden>Create Canva ad</button>
+            </div>
+          </article>
+        </section>
+      </main>
+    </div>
     <dialog id="studio" aria-labelledby="studioTitle">
       <div class="bar">
         <h2 id="studioTitle">Photo studio</h2>

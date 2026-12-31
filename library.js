@@ -1,3 +1,4 @@
+import { exportLibrary } from './library-export.js'
 import { ready, localLibrary } from './markets.js'
 const $ = (id) => document.getElementById(id)
 const base = '/api/markets/library'
@@ -105,10 +106,64 @@ export async function refreshLibrary() {
       }
       button.append(row.title + ' · ' + new Date(row.updated).toLocaleString())
       button.onclick = () => openProduct(row.id)
-      $('savedRows').append(button)
+      const group = document.createElement('div'),
+        box = document.createElement('input')
+      box.type = 'checkbox'
+      box.value = row.id
+      box.setAttribute(
+        'aria-label',
+        'Select ' + row.title + ' (#' + row.id + ')',
+      )
+      box.checked = selection.has(row.id)
+      box.onchange = () => {
+        if (box.checked) selection.add(row.id)
+        else selection.delete(row.id)
+        selectionCount()
+      }
+      group.append(box, button)
+      $('savedRows').append(group)
     }
   } catch (e) {
     $('libraryNote').textContent = e.message
+  }
+}
+const selection = new Set()
+let exporting = false
+export function selectionCount() {
+  $('exportSelected').disabled = exporting || !selection.size
+  $('exportSelected').textContent =
+    'Export Excel with images (' + selection.size + ')'
+}
+$('selectPage').onclick = () => {
+  for (const box of $('savedRows').querySelectorAll('input')) {
+    box.checked = true
+    selection.add(Number(box.value))
+  }
+  selectionCount()
+}
+$('clearSelection').onclick = () => {
+  selection.clear()
+  for (const box of $('savedRows').querySelectorAll('input'))
+    box.checked = false
+  selectionCount()
+}
+$('exportSelected').onclick = async () => {
+  if (exporting || !selection.size) return
+  exporting = true
+  selectionCount()
+  const report = (text) => ($('exportNote').textContent = text)
+  try {
+    await exportLibrary(
+      [...selection],
+      (id) => request('/' + id),
+      imageUrl,
+      report,
+    )
+  } catch (e) {
+    report('Export failed. ' + e.message)
+  } finally {
+    exporting = false
+    selectionCount()
   }
 }
 let openProduct
@@ -117,6 +172,12 @@ export function setupLibrary(open) {
   ready.then((ok) => {
     if (!ok || !localLibrary()) return
     $('library').hidden = $('archiveStudio').hidden = false
+    $('libraryMenu').hidden = false
+    $('libraryMenu').onclick = () => {
+      $('library').open = true
+      $('library').scrollIntoView({ block: 'start' })
+      $('searchLibrary').focus({ preventScroll: true })
+    }
     $('library').ontoggle = refreshLibrary
     $('searchLibrary').oninput = () => {
       offset = 0

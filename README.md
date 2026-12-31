@@ -74,7 +74,7 @@ Send a new ad after connecting, open the edit link and wait for Canva to save ch
 
 ### Marketplace master
 
-Open **Manage master** to edit a record or select **+ Add marketplace** at the end of the list. You can replace its icon with a logo, deactivate it, and change the five Excel headers, AI writing instructions, dimensions and image format. With Node 24 or newer, run `npm run local` to store records and uploaded logos in `.bambus/markets.sqlite` inside this checkout. The cloud preview still uses browser storage. The bundled Shopify, WooCommerce, Instagram, Facebook and Etsy marks come from Simple Icons. Other records use initials or a symbol until you upload a logo.
+Open **Marketplace Master** from the navigation menu to edit a record or select **+ Add marketplace** at the end of the list. You can replace its icon with a logo, deactivate it, and change the five Excel headers, AI writing instructions, dimensions and image format. With Node 24 or newer, run `npm run local` to store records and uploaded logos in `.bambus/markets.sqlite` inside this checkout. The cloud preview still uses browser storage. The bundled Shopify, WooCommerce, Instagram, Facebook and Etsy marks come from Simple Icons. Other records use initials or a symbol until you upload a logo.
 
 Choose one or more marketplaces before generating. Leave all unchecked for a general listing. Tailored Ollama mode and OpenAI process one product and marketplace at a time. With OpenAI, 25 rows and 10 selections mean 250 separately billed listing requests. The basic English template does not interpret custom instructions.
 
@@ -95,3 +95,9 @@ Run `npm run local` and open **Product library** to search saved titles. Success
 Reference photos, generated images and imported Canva PNGs are stored locally. In Photo studio, choose **Save image to library** to keep a rendered version. An image without a matching listing gets its own entry. Click an image to download it or use **Edit photo** to create another version. Canva layers remain in Canva. Use **Export Excel** or **Export all** for listing text. Reopening and exporting require no AI requests.
 
 The library is available to browsers accessing this local server. It contains your product photos and text in plain SQLite storage. Keep backups private and allow disk space for new versions. Stop the server before copying `.bambus/markets.sqlite`. Older downloads and unsaved work from previous app versions are not imported.
+
+### Export selected products with images
+
+Open **Product Library** in the left menu. Tick individual rows or use **Select page**. Selections persist across searches and pages until you clear them or reload the page. Save any listing edits first. **Export Excel with images** loads the selected records from SQLite and creates one workbook grouped by saved marketplace. Different saved headers for the same marketplace get numbered tabs. General listings and standalone images go on the General sheet.
+
+Every saved image version is embedded as a 240 × 240 JPEG preview with white padding. Saved images belong to the product and appear on each applicable sheet. Full-resolution files remain available in the library. Products without photos still export. The export runs locally without AI requests.

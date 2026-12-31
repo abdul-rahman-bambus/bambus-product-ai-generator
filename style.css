@@ -491,7 +491,6 @@ button:disabled {
   padding: 8px 12px;
   font-size: 14px;
 }
-#manageMarkets,
 #exitMaster {
   float: right;
 }
@@ -615,4 +614,99 @@ label[hidden] {
 }
 #saveListing {
   margin-top: 12px;
+}
+.workspace {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1080px);
+  gap: 28px;
+  width: min(1320px, 94%);
+  margin: auto;
+}
+.workspace main {
+  width: 100%;
+  min-width: 0;
+}
+.workspace nav {
+  align-self: start;
+  position: sticky;
+  top: 20px;
+  margin-top: 34px;
+  display: grid;
+  gap: 5px;
+  padding: 9px;
+  background: white;
+  border: 1px solid #dce3da;
+  border-radius: 16px;
+}
+.workspace nav a,
+.workspace nav button {
+  background: transparent;
+  color: #174f40;
+  font: 600 15px/1.4 system-ui;
+  text-decoration: none;
+  text-align: left;
+  padding: 13px 10px;
+  border-radius: 9px;
+}
+.workspace nav a:hover,
+.workspace nav button:hover,
+.workspace nav button:focus-visible {
+  background: #e6f3e3;
+}
+.selection {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+#exportSelected {
+  background: #174f40;
+  color: white;
+  margin-left: auto;
+}
+#exportNote {
+  font-size: 14px;
+  color: #476258;
+  margin-bottom: 10px;
+}
+#savedRows > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#savedRows input {
+  margin: 0;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  accent-color: #174f40;
+  cursor: pointer;
+}
+#savedRows button {
+  min-width: 0;
+  flex: 1;
+}
+#savedRows input:checked + button {
+  background: #eaf6ed;
+}
+@media (max-width: 1020px) {
+  .workspace {
+    display: block;
+    width: 92%;
+  }
+  .workspace nav {
+    display: flex;
+    position: static;
+    margin-top: 14px;
+    flex-wrap: wrap;
+  }
+  .workspace nav button {
+    width: auto;
+  }
+  .workspace nav a,
+  .workspace nav button {
+    font-size: 14px;
+    padding: 9px;
+  }
 }
